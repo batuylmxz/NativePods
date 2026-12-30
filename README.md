@@ -37,7 +37,7 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 ### 🪟 Windows-Native Surfaces
 
 * **Top-Center "Connected" Drop-Down Banner:** Smoothly slides down from the top center of the screen when your AirPods connect—showing the model, live **L / R / Case** battery status, and animations without asking for confirmation. Automatically dismisses after **2.5 s** with a gentle slide-and-fade-out (or immediately via `×`), while remaining non-activating (`WS_EX_NOACTIVATE`) so it never steals focus from games or typing.
-* **Instant HUD Feedback Pill:** Click-through floating indicator (`WS_EX_TRANSPARENT`) that gives instant visual feedback when switching listening modes (ANC, Transparency, Adaptive) or adjusting stem volume—with smooth width morphing, drift-free centered alignment, and a fast, interruptible fade-out exit (`~200 ms`).
+* **Instant HUD Feedback Pill:** Click-through floating indicator (`WS_EX_TRANSPARENT`) that gives instant visual feedback when switching listening modes (ANC, Transparency, Adaptive) with smooth width morphing, drift-free centered alignment, and a fast, interruptible fade-out exit (`~200 ms`).
 * **System Tray Flyout:** Single-click compact control card above the taskbar with live **L / R / Case** battery rings, `A2DP / HFP` badge, listening mode switch, volume control, and a manual **Find AirPods** action.
 * **Silent Startup (`--minimized`):** Launches quietly in the system tray at Windows boot.
 
