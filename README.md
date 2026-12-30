@@ -44,7 +44,8 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
   Glanceable, non-activating feedback built for Windows 11—switch modes or reconnect without ever losing focus from games, video, or typing.
 
   <br /><br />
-
+<div align="center">
+  
  <img width="840" height="441" alt="winpods" src="https://github.com/user-attachments/assets/a97a0c7f-ee6f-4588-b01c-23e9c18208d1" />
 
 
