@@ -33,7 +33,6 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 * **Continuous Squircle Geometry:** G2-continuous superellipse corners across the main window, popup, and flyout with optically balanced inner panel radius.
 * **Pill-Shaped Listening Mode Bar:** Full capsule selector for **Transparency**, **Adaptive**, **Noise Cancellation**, and optional **Off** mode, featuring a smooth sliding frosted indicator that wraps both icon and label cleanly.
 * **Chunky Volume Slider:** Bidirectional sync with Windows Master Volume and AirPods stem swipe volume.
-* **Light, Dark & System Themes:** Automatically adapts to your Windows appearance preferences alongside the refined frosted glass styling.
 
 ### 🪟 Windows-Native Surfaces
 
