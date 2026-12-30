@@ -22,7 +22,10 @@ pub fn show(app: &AppHandle) {
             let _ = w.unminimize();
             let _ = w.set_focus();
         } else if let Ok(builder) = WebviewWindowBuilder::from_config(&app, &app.config().app.windows[0]) {
-            if let Ok(w) = builder.build() { let _ = w.show(); }
+            if let Ok(w) = builder.build() {
+                crate::dwm::strip(&w);
+                let _ = w.show();
+            }
         }
     });
 }

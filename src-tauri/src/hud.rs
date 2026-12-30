@@ -9,6 +9,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(app, "hud", WebviewUrl::default())
         .inner_size(290.0, 112.0).decorations(false).resizable(false).transparent(true).shadow(false)
         .always_on_top(true).skip_taskbar(true).focused(false).visible(false).build()?;
+    crate::dwm::strip(&window);
     place(app, &window);
     window.set_ignore_cursor_events(true)?;
     let hwnd = window.hwnd()?.0 as isize;

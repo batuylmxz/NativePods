@@ -58,6 +58,51 @@ const navIcons: Record<string, string> = {
   Battery: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',
 };
 
+const native = CSS.supports('corner-shape', 'squircle');
+
+/** Same curve as CSS `corner-shape: squircle` (superellipse, n = 4). */
+function outline(w: number, h: number, r: number, inset: number) {
+  const points: string[] = [], W = w - inset * 2, H = h - inset * 2, R = Math.min(r - inset, W / 2, H / 2);
+  const corner = (at: (c: number, s: number) => [number, number]) => {
+    for (let i = 0; i <= 16; i++) {
+      const t = (i / 16) * Math.PI / 2;
+      const [x, y] = at(Math.sqrt(Math.max(0, Math.cos(t))), Math.sqrt(Math.sin(t)));
+      points.push(`${(x + inset).toFixed(2)} ${(y + inset).toFixed(2)}`);
+    }
+  };
+  corner((c, s) => [W - R + R * s, R - R * c]);
+  corner((c, s) => [W - R + R * c, H - R + R * s]);
+  corner((c, s) => [R - R * s, H - R + R * c]);
+  corner((c, s) => [R - R * c, R - R * s]);
+  return `M${points.join('L')}Z`;
+}
+
+/** Keeps a surface squircled: native where supported, otherwise an SVG mask and rim that follow its size. */
+function useSquircle(radius: number) {
+  const [el, ref] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!el) return;
+    const rim = document.createElement('div');
+    rim.className = 'rim';
+    if (!native) { el.appendChild(rim); el.classList.add('masked'); }
+    let live = true;
+    const draw = async () => {
+      const max = label === 'main' && !!(await getCurrentWindow().isMaximized().catch(() => false));
+      if (!live) return;
+      el.classList.toggle('max', max);
+      if (native) return;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
+      el.style.maskImage = max ? 'none' : `url("data:image/svg+xml,${encodeURIComponent(svg(`<path d="${outline(w, h, radius, 0)}"/>`))}")`;
+      rim.innerHTML = max ? '' : svg(`<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".12" stop-color="#fff" stop-opacity=".16"/><stop offset=".9" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><path d="${outline(w, h, radius, .5)}" fill="none" stroke="url(#rim)"/>`);
+    };
+    const observer = new ResizeObserver(draw);
+    observer.observe(el);
+    return () => { live = false; observer.disconnect(); rim.remove(); };
+  }, [el, radius]);
+  return ref;
+}
+
 const Ring = ({ value, label, icon }: { value: number | null | undefined; label?: string; icon?: string }) => (
   <div className="ring" title={value == null ? undefined : `${value}%`}>
     <svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" />{value != null && <circle cx="27" cy="27" r="24" pathLength={100} className={value <= 20 ? 'low' : 'good'} strokeDasharray={`${value} 100`} />}</svg>
@@ -167,8 +212,9 @@ function Main() {
   const name = !s || s.model.id === 'unknown' ? 'AirPods' : s.model.name;
   const l = s?.left.battery, r = s?.right.battery;
   const split = l != null && r != null && Math.abs(l - r) > 10;
+  const surface = useSquircle(32);
   return (
-    <div className="window">
+    <div ref={surface} className="window">
       <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
       <nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
       <main key={page}>
@@ -192,33 +238,94 @@ function Main() {
 
 function Flyout() {
   const { s } = useDevice();
+  const surface = useSquircle(28);
   return (
-    <div className="flyout">
-      <button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
-      <hr /><Modes s={s} compact />
+    <div ref={surface} className="flyout">
+      <div className="quick"><button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
+      <hr /><Modes s={s} compact /></div>
+      <button className="pillbtn small" onClick={() => call('open_pairing')}>AirPods Ara</button>
     </div>
   );
 }
 
+type PopupData = { name: string; left: number | null; right: number | null; case_level: number | null };
+
 function Popup() {
-  const [p, setP] = useState<{ name: string; left: number | null; right: number | null; case_level: number | null }>();
-  useEffect(() => { call<typeof p>('get_popup').then(v => v && setP(v)); }, []);
+  const [p, setP] = useState<PopupData>();
+  const [leaving, setLeaving] = useState(false);
+  const timers = useRef<number[]>([]);
+  const surface = useSquircle(32);
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => {
+    let live = true;
+    const show = () => {
+      clear();
+      setLeaving(false);
+      call<PopupData>('get_popup').then(v => v && live && setP(v));
+      timers.current.push(window.setTimeout(() => {
+        setLeaving(true);
+        timers.current.push(window.setTimeout(() => call('close_popup'), 280));
+      }, 2500));
+    };
+    show();
+    const unlisten = listen('popup', show);
+    return () => { live = false; clear(); unlisten.then(f => f()); };
+  }, []);
   const [still, setStill] = useState(false);
   const animated = !still && !!p?.name.startsWith('AirPods Pro 2');
   const pct = (v?: number | null) => (v == null ? '—' : `~${v}%`);
   return (
-    <div className="popup">
-      <button className="round x" onClick={() => call('close_popup')}>×</button>
+    <div ref={surface} className={leaving ? 'popup banner leaving' : 'popup banner'}>
+      <button className="round x" onClick={() => { clear(); call('close_popup'); }}>×</button>
       <h1>{p?.name ?? 'AirPods'}</h1>
       {animated ? <video className="stage" src="/models/airpods_pro_2.mp4" autoPlay muted loop playsInline onError={() => setStill(true)} /> : <div className="stage"><Product part="left" className="bud-left" model={p?.name} /><Product part="case" className="case-open" model={p?.name} /><Product part="right" className="bud-right" model={p?.name} /></div>}
       <p>L: {pct(p?.left)} • R: {pct(p?.right)} • Case: {pct(p?.case_level)}</p>
-      <button className="connect" onClick={() => call('set_link', { connect: true })}>Connect</button>
+      <div className="connected">Connected</div>
+    </div>
+  );
+}
+
+type PairState = { auto: boolean; scanning: boolean; pairing: boolean; failed: boolean; paired: { id: string; name: string }[]; found: { id: string; name: string }[] };
+
+function Pair() {
+  const [p, setP] = useState<PairState>();
+  const [done, setDone] = useState(false);
+  const before = useRef<string[] | undefined>(undefined);
+  const surface = useSquircle(32);
+  useEffect(() => {
+    call('pair_scan');
+    const tick = () => call<PairState>('pair_status').then(v => {
+      if (!v) return;
+      setP(v);
+      // Also catches pairing done in Windows Settings.
+      if (before.current && v.paired.some(d => !before.current!.includes(d.id))) setDone(true);
+      before.current ??= v.paired.map(d => d.id);
+    });
+    tick();
+    const t = setInterval(tick, 500);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => call('close_popup'), 1500); return () => clearTimeout(t); }, [done]);
+  const fallback = !!p && !done && !p.pairing && (p.failed || (!p.scanning && p.found.length === 0));
+  return (
+    <div ref={surface} className="popup pair">
+      <button className="round x" onClick={() => call('close_popup')}>×</button>
+      <h1>{p?.auto ? 'AirPods Bulundu — Eşleştir' : 'AirPods Ara'}</h1>
+      <p>Kapağı açık tutun, arkadaki düğmeye beyaz ışık yanana kadar basılı tutun (AirPods 4: ön yüze çift dokunun).</p>
+      <div className="list">
+        {p?.found.map(d => <Row key={d.id} label={d.name}><button className="pillbtn small" disabled={p.pairing || done} onClick={() => call('pair_device', { id: d.id })}>Eşleştir</button></Row>)}
+        {p?.paired.map(d => <Row key={d.id} label={d.name} note="Eşleşmiş"><button className="pillbtn small" onClick={() => call('set_link', { connect: true })}>Eşleşmiş — Bağlan</button></Row>)}
+      </div>
+      <p role="status">{done ? 'Eşleşti' : p?.pairing ? 'Eşleştiriliyor…' : p?.failed ? 'Eşleştirme tamamlanamadı' : p?.scanning ? 'Aranıyor…' : p?.found.length ? '' : 'Yeni AirPods bulunamadı'}</p>
+      {fallback && <button className="pillbtn" onClick={() => call('open_bluetooth_settings')}>Bluetooth ayarlarını aç</button>}
+      {p && !p.scanning && !p.pairing && !done && <button className="pillbtn" onClick={() => call('pair_scan')}>Tekrar ara</button>}
     </div>
   );
 }
 
 function Hud() {
-  const [view, setView] = useState({ text: '', mode: 'Off', on: false });
+  const [view, setView] = useState({ text: '', mode: 'Off', on: false, resume: false });
+  const leaving = useRef(false);
   const seq = useRef(0), timer = useRef(0), text = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number>();
   const pill = useRef<HTMLDivElement>(null), shown = useRef(false);
@@ -228,16 +335,18 @@ function Hud() {
       seq.current = id;
       // Already visible: wobble in place instead of replaying the entrance.
       if (shown.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) pill.current?.animate({ transform: ['scale(1)', 'scale(1.1,.88)', 'scale(.95,1.07)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
+      const visible = shown.current, resume = leaving.current;
+      leaving.current = false;
       shown.current = true;
       clearTimeout(timer.current);
       const mode = Object.keys(names).find(k => names[k] === text) ?? 'Off';
-      requestAnimationFrame(() => requestAnimationFrame(() => setView({ text, mode, on: true })));
-      timer.current = window.setTimeout(() => { shown.current = false; setView(v => ({ ...v, on: false })); }, 1700);
+      requestAnimationFrame(() => requestAnimationFrame(() => setView(v => ({ text, mode, on: true, resume: visible ? v.resume : resume }))));
+      timer.current = window.setTimeout(() => { shown.current = false; leaving.current = true; setView(v => ({ ...v, on: false })); }, 1700);
     });
     return () => { unlisten.then(f => f()); };
   }, []);
   return (
-    <div ref={pill} style={{ width }} className={view.on ? 'pill on' : 'pill'} onTransitionEnd={e => { if (e.propertyName === 'opacity' && !view.on) { const id = seq.current; setTimeout(() => call('hud_hide', { seq: id }), 70); } }}>
+    <div ref={pill} style={{ width }} className={`pill${view.on ? ' on' : ''}${view.resume ? ' resume' : ''}`} onTransitionEnd={e => { if (e.propertyName === 'opacity' && !view.on) { leaving.current = false; const id = seq.current; setTimeout(() => call('hud_hide', { seq: id }), 70); } }}>
       <Icon key={`icon-${view.mode}`} mode={view.mode} /><span key={`text-${view.text}`} ref={text}>{view.text}</span>
     </div>
   );
@@ -245,5 +354,5 @@ function Hud() {
 
 const label = getCurrentWindow().label;
 document.documentElement.className = `w-${label}`;
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && (label === 'popup' || label === 'flyout')) call('close_popup'); });
-createRoot(document.getElementById('root')!).render(label === 'hud' ? <Hud /> : label === 'popup' ? <Popup /> : label === 'flyout' ? <Flyout /> : <Main />);
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && (label === 'popup' || label === 'flyout' || label === 'pair')) call('close_popup'); });
+createRoot(document.getElementById('root')!).render(label === 'hud' ? <Hud /> : label === 'popup' ? <Popup /> : label === 'pair' ? <Pair /> : label === 'flyout' ? <Flyout /> : <Main />);

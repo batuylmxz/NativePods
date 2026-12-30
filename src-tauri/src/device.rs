@@ -89,14 +89,15 @@ pub fn rehandshake() {
     }
 }
 
+const UNKNOWN: Model = Model { id: "unknown", name: "Unknown AirPods", ble_id: 0, anc: false, adaptive: false, conversation: false };
+
 pub struct Device { state: Arc<Mutex<DeviceState>> }
 
 impl Device {
     pub fn start() -> Self {
-        let unknown = Model { id: "unknown", name: "Unknown AirPods", ble_id: 0, anc: false, adaptive: false, conversation: false };
         let bud = Bud { battery: None, in_ear: false };
         let initial = DeviceState {
-            model: unknown, connected: false, left: bud.clone(), right: bud, case_battery: None, lid_open: false,
+            model: UNKNOWN, connected: false, left: bud.clone(), right: bud, case_battery: None, lid_open: false,
             mode: Mode::Unknown, volume: 0, conversation: false, playing: false, mock: false,
             status: "Waiting for AirPods".into(), charging: [false; 3], in_case: [false; 2], controls: Default::default(),
         };
@@ -122,6 +123,10 @@ fn disconnected(s: &mut DeviceState, why: &str) {
     s.conversation = false;
     s.left.in_ear = false;
     s.right.in_ear = false;
+    if !crate::pairing::paired() {
+        s.model = UNKNOWN;
+        s.status = "Eşleştirilmemiş".into();
+    }
 }
 
 fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {

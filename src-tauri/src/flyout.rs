@@ -2,7 +2,7 @@
 use std::{sync::Mutex, thread, time::{Duration, Instant}};
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
-const SIZE: (f64, f64) = (328.0, 76.0);
+const SIZE: (f64, f64) = (328.0, 124.0);
 static SHOWN: Mutex<Option<Instant>> = Mutex::new(None);
 static CLOSED: Mutex<Option<Instant>> = Mutex::new(None);
 
@@ -19,6 +19,7 @@ pub fn toggle(app: &AppHandle, at: PhysicalPosition<f64>) {
             .title("WinPods").inner_size(SIZE.0, SIZE.1).decorations(false).resizable(false)
             .always_on_top(true).skip_taskbar(true).visible(false).transparent(true).shadow(false);
         let Ok(window) = builder.build() else { return };
+        crate::dwm::strip(&window);
         if let Ok(Some(m)) = app.monitor_from_point(at.x, at.y) {
             let (area, scale) = (m.work_area(), m.scale_factor());
             let (left, top) = (area.position.x as f64, area.position.y as f64);
