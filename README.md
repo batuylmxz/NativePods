@@ -6,7 +6,7 @@
 
 <p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows 11.</strong> </p>
 
-<p> <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" /> <img src="https://img.shields.io/badge/Core-Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Core: Rust" /> <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Framework: Tauri v2" /> <img src="https://img.shields.io/badge/Driver-MagicAAP-1C1C1E?style=flat-square&logo=apple&logoColor=white" alt="Driver: MagicAAP" /> <img src="https://img.shields.io/badge/Primary%20Target-AirPods%20Pro%202-30D158?style=flat-square" alt="Primary Target: AirPods Pro 2" /> </p>
+<p> <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" /> <img src="https://img.shields.io/badge/Core-Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Core: Rust" /> <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Framework: Tauri v2" /> <img src="https://img.shields.io/badge/Driver-MagicAAP-1C1C1E?style=flat-square&logo=apple&logoColor=white" alt="Driver: MagicAAP" /> </p>
 
 <p> <a href="#-features">Features</a> • <a href="#-download--install">Download</a> • <a href="#-magicaap-driver-setup">MagicAAP Setup</a> • <a href="#-demo-mode">Demo Mode</a> • <a href="#-troubleshooting">Troubleshooting</a> </p>
 
