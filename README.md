@@ -38,6 +38,43 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 | Guided Unpaired Discovery (`PairAsync`) | ⚠️ Manual | ✅ |
 
 ---
+## ✨ Instant HUD Feedback
+
+  <sub>Glanceable, non-activating feedback built for Windows 11—switch modes or reconnect without ever losing focus from games, video, or typing.</sub>
+
+  <br /><br />
+
+ <img width="1125" height="588" alt="winpods" src="https://github.com/user-attachments/assets/a97a0c7f-ee6f-4588-b01c-23e9c18208d1" />
+
+
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>Top-Left · Mode Switch Pill</strong><br /><br />
+      Instant visual confirmation when cycling between <b>Transparency</b>, <b>Adaptive</b>, and <b>Noise Cancellation</b>. Its dynamic width morphs around a locked center axis—zero horizontal drift—before fading out smoothly.
+    </td>
+    <td width="33%" valign="top">
+      <strong>Bottom-Left · Compact Connected</strong><br /><br />
+      A slim, unobtrusive banner displaying the <b>Connected</b> state, your AirPods model, and a live green battery ring—made for quick reconnection confirmation without cluttering your screen.
+    </td>
+    <td width="33%" valign="top">
+      <strong>Right · Large Connected</strong><br /><br />
+      A full showcase card pairing your AirPods &amp; charging case artwork with individual <b>L / R / Case</b> battery percentages and a clean <b>Connected</b> status pill.
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <sub>Non-activating overlays (<code>WS_EX_NOACTIVATE</code>) never steal window focus, while click-through mode pills (<code>WS_EX_TRANSPARENT</code>) never swallow your clicks.</sub>
+</div>
+
+---
+
+
 
 ## 🚀 Features
 
