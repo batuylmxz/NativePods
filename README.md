@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" alt="WinPods Logo" width="110" height="110" />
+<img src="src-tauri/icons/icon.png" alt="WinPods Logo" width="220" height="220" />
 
 <h1>WinPods</h1>
 
