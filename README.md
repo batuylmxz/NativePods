@@ -25,6 +25,20 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 
 ---
 
+## ⚡ Why WinPods?
+
+| Feature | Default Windows Bluetooth | WinPods |
+| --- | :---: | :---: |
+| Exact L / R / Case 1% Battery | ❌ | ✅ |
+| ANC / Transparency / Adaptive Switching | ❌ | ✅ |
+| Instant Non-Activating HUD Feedback | ❌ | ✅ |
+| Lid-Open Drop-Down Connected Banner | ❌ | ✅ |
+| Smart Ear Detection & Micro Fade | ❌ | ✅ |
+| One-Click `Fix Audio` (A2DP / HFP Reset) | ❌ | ✅ |
+| Guided Unpaired Discovery (`PairAsync`) | ⚠️ Manual | ✅ |
+
+---
+
 ## 🚀 Features
 
 ### 🎨 Layered Dark Glass Interface
