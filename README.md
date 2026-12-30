@@ -4,14 +4,16 @@
 
 <h1>WinPods</h1>
 
-<p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows 11.</strong> </p>
+<p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows.</strong> </p>
+
+<img width="2688" height="1512" alt="winpods thumbnail" src="https://github.com/user-attachments/assets/75016f4e-630d-49e8-bf5f-d29ed8e828c0" />
 
 <p> <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" /> <img src="https://img.shields.io/badge/Core-Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Core: Rust" /> <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Framework: Tauri v2" /> <img src="https://img.shields.io/badge/Driver-MagicAAP-1C1C1E?style=flat-square&logo=apple&logoColor=white" alt="Driver: MagicAAP" /> </p>
 
 <p> <a href="#-features">Features</a> • <a href="#-download--install">Download</a> • <a href="#-magicaap-driver-setup">MagicAAP Setup</a> • <a href="#-demo-mode">Demo Mode</a> • <a href="#-troubleshooting">Troubleshooting</a> </p>
 
 </div>
-<img width="2688" height="1512" alt="winpods thumbnail" src="https://github.com/user-attachments/assets/75016f4e-630d-49e8-bf5f-d29ed8e828c0" />
+
 
 ---
 
