@@ -21,7 +21,7 @@
 
 **WinPods** brings the crisp, effortless Apple AirPods experience directly to Windows 11. Powered by a lightweight **Rust** backend and the **MagicAAP** driver, it pairs a faithful iOS/macOS-inspired dark OLED interface with real everyday conveniences—from lid-open proximity popups and 1% battery readings to ear detection and one-click audio recovery.
 
-Built with **AirPods Pro 2** as the primary target, and designed with a data-driven capability catalog to support other AirPods models seamlessly.
+Built and tested with **AirPods Pro 2** as the primary target, and designed with a data-driven capability catalog to support other AirPods models seamlessly.
 
 ---
 
