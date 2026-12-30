@@ -58,7 +58,7 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 
 ## 📦 Download & Install
 
-1. Go to the **[Releases](https://github.com/%3Cyour-username%3E/WinPods/releases)** page.
+1. Go to the **[Releases](https://github.com/batuylmxz/WinPods/releases)** page.
 2. Under the latest release, download one of the following:
    * **Installer (`setup.exe`)** — Per-user NSIS setup installer. No admin prompt required; includes Start Menu & Desktop shortcuts and clean upgrade/uninstall support.
    * **Portable (`winpods.exe`)** — Standalone executable (no installation needed).
