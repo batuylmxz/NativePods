@@ -27,29 +27,33 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 
 ## 🚀 Features
 
-### 🎨 Authentic Apple-Style Interface
+### 🎨 Layered Dark Glass Interface
 
-* **1:1 iOS / macOS Settings Feel:** Pure OLED dark surfaces (`#000000`), elevated grouped cards (`#1C1C1E`), crisp tabular typography, and smooth spring-driven transitions.
-* **Listening Mode Bar:** Instant animated capsule for **Transparency**, **Adaptive**, **Noise Cancellation**, and optional **Off** mode.
+* **Frosted Dark Glass & Specular Rims:** Smoked translucent slate surfaces (`rgba(26, 29, 36, 0.85–0.88)`) with true `alpha=0` window transparency, soft top-down light gradients, delicate specular edge highlights, and crisp typography—cleanly rendered with zero double borders or dark corner halos.
+* **Continuous Squircle Geometry:** G2-continuous superellipse corners across the main window, popup, and flyout with optically balanced inner panel radii.
+* **Pill-Shaped Listening Mode Bar:** Full capsule selector for **Transparency**, **Adaptive**, **Noise Cancellation**, and optional **Off** mode, featuring a smooth sliding frosted indicator that wraps both icon and label cleanly.
 * **Chunky Volume Slider:** Bidirectional sync with Windows Master Volume and AirPods stem swipe volume.
-* **Light, Dark & System Themes:** Automatically adapts to your Windows appearance preferences.
+* **Light, Dark & System Themes:** Automatically adapts to your Windows appearance preferences alongside the refined frosted glass styling.
 
 ### 🪟 Windows-Native Surfaces
 
-* **Lid-Open Proximity Popup:** Sleek floating card that appears when you open your AirPods case within range—non-activating (`WS_EX_NOACTIVATE`) so it never steals focus from games or typing.
-* **System Tray Flyout:** Single-click macOS Control Center-style mini card above the taskbar with live **L / R / Case** battery rings, `A2DP / HFP` badge, mode switch, and volume control.
-* **Click-Through Status HUD:** Subtle floating pill when switching modes or adjusting volume via your AirPods stem (`WS_EX_TRANSPARENT`).
+* **Top-Center "Connected" Drop-Down Banner:** Smoothly slides down from the top center of the screen when your AirPods connect—showing the model, live **L / R / Case** battery status, and animations without asking for confirmation. Automatically dismisses after **2.5 s** with a gentle slide-and-fade-out (or immediately via `×`), while remaining non-activating (`WS_EX_NOACTIVATE`) so it never steals focus from games or typing.
+* **Instant HUD Feedback Pill:** Click-through floating indicator (`WS_EX_TRANSPARENT`) that gives instant visual feedback when switching listening modes (ANC, Transparency, Adaptive) or adjusting stem volume—with smooth width morphing, drift-free centered alignment, and a fast, interruptible fade-out exit (`~200 ms`).
+* **System Tray Flyout:** Single-click compact control card above the taskbar with live **L / R / Case** battery rings, `A2DP / HFP` badge, listening mode switch, volume control, and a manual **Find AirPods** action.
 * **Silent Startup (`--minimized`):** Launches quietly in the system tray at Windows boot.
 
-### 🎧 Everyday AirPods Intelligence
+### 🎧 Smart Pairing & Everyday AirPods Intelligence
 
+* **Guided AirPods Discovery & Pairing:** Detects nearby unpaired AirPods via BLE RSSI and opens a guided pairing card (including AirPods 4 instructions). Runs an on-demand **15 s** Classic Bluetooth scan using WinRT `DeviceInformation` / `PairAsync` only while open (no continuous background scanning), separates already-paired devices, and provides a one-click `ms-settings:bluetooth` fallback with automatic re-detection.
+* **Live Pairing-State Sync:** Detects when AirPods are removed or unpaired in Windows, clearing stale cached device IDs and audio endpoints to transition cleanly back to an unpaired state.
 * **Exact 1% Battery Monitoring:** Displays live Left, Right, and Case percentages with charging indicators and low-battery toast notifications.
 * **Smart Ear Detection:** Debounced auto-pause on removal and session-aware auto-resume via Windows GSMTC media controls.
-* **Micro Fade (\~150 ms):** Smooth volume ramp down before pausing and ramp up when resuming.
+* **Micro Fade (~150 ms):** Smooth volume ramp down before pausing and ramp up when resuming.
 * **Safe Volume Memory:** Remembers your AirPods' own volume separately and clamps it to a safe cap on connect.
 * **One-Click `Fix Audio`:** Instantly resets stuck A2DP playback or muffled Hands-Free (HFP) mono profiles.
 * **Feedback-Loop Guard & Serialized Queue:** Clean origin-tagged sync (`ui`, `windows`, `aap`, `fade`, `safe_cap`) prevents jitter and command floods.
 * **Resilient Config:** Atomic `config.json` writes with `schema_version` and automatic backup/recovery if corrupted.
+
 
 ---
 
