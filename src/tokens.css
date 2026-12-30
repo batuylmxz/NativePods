@@ -7,7 +7,7 @@ html, body { height: 100%; background: transparent; overflow: hidden; color: #ff
 header { height: 34px; display: flex; align-items: center; padding-left: 14px; color: var(--muted); }
 header span { flex: 1; }
 button, select { font: inherit; color: inherit; background: #ffffff17; border: 0; border-radius: 8px; padding: 4px 10px; cursor: pointer; max-width: 260px; }
-select option { background: #2c2c30; }
+select option { background: #1e1e1e; }
 button:disabled, select:disabled { opacity: .4; }
 header button { background: none; border-radius: 0; width: 44px; height: 34px; }
 nav { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; min-height: 32px; }
@@ -86,9 +86,9 @@ video.stage { width: 100%; min-height: 0; object-fit: contain; mix-blend-mode: l
 .flyout .ring { margin-bottom: 14px; } .flyout .ring small { font-size: 10px; }
 
 /* Liquid glass tokens */
-:root { --surface: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.01)), rgba(26,29,36,.87); --glass: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.035)); --line: rgba(255,255,255,.1); --fill: rgba(255,255,255,.055); --text: #F5F5F7; --muted: #B4B8C2; --rim: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.08); --shine: inset 0 1px 0 rgba(255,255,255,.14); }
+:root { --surface: linear-gradient(rgba(30,30,30,.96), rgba(23,23,23,.96) 50%, rgba(16,16,16,.96)); --glass: linear-gradient(rgba(255,255,255,.075), rgba(255,255,255,.035)); --line: #292929; --fill: rgba(255,255,255,.045); --text: #F5F5F7; --muted: #A3A3A3; --rim: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.12); --shine: inset 0 1px 0 rgba(255,255,255,.12); }
 html, body { color: var(--text); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-.window, .flyout, .popup, .pill { background: var(--surface); border: 1px solid rgba(255,255,255,.16); box-shadow: var(--rim); }
+.window, .flyout, .popup, .pill { background: var(--surface); border: 1px solid rgba(255,255,255,.14); box-shadow: var(--rim); }
 .pill { box-shadow: var(--rim), 0 8px 22px #0004; }
 .window, .flyout, .popup { position: relative; overflow: hidden; corner-shape: squircle; }
 .window { border-radius: 32px; }
@@ -138,5 +138,23 @@ header { padding-right: 14px; }
 .toast .ring { width: 38px; height: 38px; } .toast .ring b { font-size: 10px; } .toast .ring small { display: none; }
 
 /* Solid appearance: opaque surfaces, no blur. The window corners stay transparent. */
-:root.solid { --surface: #1c1f26; --glass: linear-gradient(#2c2f37, #272a31); }
+:root.solid { --surface: linear-gradient(#1e1e1e, #171717 50%, #101010); --glass: linear-gradient(#262626, #202020); }
 .solid * { backdrop-filter: none !important; }
+
+/* Frosted glass: a thinner tint over the Windows blur, with the system corner radius. */
+:root.frosted { --surface: linear-gradient(rgba(30,30,30,.66), rgba(23,23,23,.72) 50%, rgba(16,16,16,.78)); }
+.frosted .window, .frosted .flyout, .frosted .popup.pair { border-radius: 8px; corner-shape: round; }
+.frosted .window.max { border-radius: 0; }
+
+/* First-run setup */
+.onboarding { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 32px 24px; text-align: center; }
+.onboarding section { flex: 1; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: push .28s var(--ease); }
+.onboarding img { width: 112px; height: 112px; }
+.onboarding section > .glyph { width: 56px; height: 56px; }
+.onboarding h1 { font-size: 24px; }
+.onboarding p { color: var(--muted); line-height: 1.5; }
+.onboarding .pillbtn { min-width: 180px; margin-top: 8px; background: var(--glass); border: 1px solid rgba(255,255,255,.16); box-shadow: var(--shine); }
+.onboarding .card { width: 100%; text-align: left; }
+.onboarding .skip { background: none; color: var(--muted); }
+.dots { display: flex; gap: 6px; } .dots i { width: 6px; height: 6px; border-radius: 9px; background: #292929; } .dots i.on { background: #F5F5F7; }
+@media (prefers-reduced-motion: reduce) { .onboarding section { animation: none; } }

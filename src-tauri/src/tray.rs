@@ -30,6 +30,15 @@ pub fn show(app: &AppHandle) {
     });
 }
 
+#[tauri::command]
+pub fn get_autostart(app: AppHandle) -> bool { app.autolaunch().is_enabled().unwrap_or(false) }
+
+#[tauri::command]
+pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let auto = app.autolaunch();
+    if enabled { auto.enable() } else { auto.disable() }.map_err(|e| e.to_string())
+}
+
 fn light_taskbar() -> bool {
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
@@ -167,6 +176,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             let _ = tray.set_tooltip(Some(if s.connected { format!("{levels} | {short}") } else { s.status.clone() }));
             let _ = battery.set_text(&levels);
             let _ = status.set_text(&place);
+            let _ = startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
             let _ = latency.set_checked(crate::monitor::get_config().low_latency);
             for (item, mode) in &modes {
                 let supported = if *mode == Mode::Adaptive { s.model.adaptive } else { s.model.anc };

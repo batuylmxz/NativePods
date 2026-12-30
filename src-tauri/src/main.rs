@@ -72,7 +72,7 @@ fn main() {
             monitor::start(app.handle().clone());
             Ok(tray::create(app.handle())?)
         })
-        .invoke_handler(tauri::generate_handler![get_state, get_models, send, ble::get_popup, ble::close_popup, audio::audio_state, audio::set_volume, audio::set_device, audio::set_mic_guard, fix::fix_audio, hud::hud_hide, hud::test_hud, hud::preview_hud, lowlat::low_latency, lowlat::set_low_latency, hud::window_action, monitor::get_config, monitor::set_cap, monitor::set_option, audio::set_balance, ble::test_popup, device::driver_present, device::diagnostics, device::open_driver_setup, device::open_log, audio::link_state, fix::set_link, flyout::open_main, pairing::open_pairing, pairing::pair_scan, pairing::pair_status, pairing::pair_device, pairing::open_bluetooth_settings])
+        .invoke_handler(tauri::generate_handler![get_state, get_models, send, ble::get_popup, ble::close_popup, audio::audio_state, audio::set_volume, audio::set_device, audio::set_mic_guard, fix::fix_audio, hud::hud_hide, hud::test_hud, hud::preview_hud, lowlat::low_latency, lowlat::set_low_latency, hud::window_action, monitor::get_config, monitor::set_cap, monitor::set_option, audio::set_balance, ble::test_popup, device::driver_present, device::diagnostics, device::open_driver_setup, device::open_log, audio::link_state, fix::set_link, flyout::open_main, dwm::set_glass, tray::get_autostart, tray::set_autostart, pairing::open_pairing, pairing::pair_scan, pairing::pair_status, pairing::pair_device, pairing::open_bluetooth_settings])
         .build(tauri::generate_context!())
         .expect("failed to start WinPods")
         .run(|_, event| {

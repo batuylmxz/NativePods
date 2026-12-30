@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import appIcon from '../src-tauri/icons/icon.png';
 import './tokens.css';
 
 type Mode = 'Unknown' | 'Off' | 'Transparency' | 'Adaptive' | 'NoiseCancellation';
@@ -59,7 +60,12 @@ const navIcons: Record<string, string> = {
 };
 
 /** Every window shares localStorage, so the choice applies to all of them. */
-const applyTheme = () => document.documentElement.classList.toggle('solid', localStorage.getItem('solid') === '1');
+const applyTheme = () => {
+  const root = document.documentElement, solid = localStorage.getItem('solid') === '1';
+  root.classList.toggle('solid', solid);
+  // Only windows that the surface fills edge to edge can be blurred.
+  if (['main', 'flyout', 'pair'].includes(label)) call<boolean>('set_glass', { on: !solid }).then(v => root.classList.toggle('frosted', !!v));
+};
 window.addEventListener('storage', applyTheme);
 
 /** Fade used by the mode HUD and the compact popup. Kept in script so no class change can cut it short. */
@@ -98,14 +104,19 @@ function useSquircle(radius: number) {
       if (!live) return;
       el.classList.toggle('max', max);
       if (native) return;
+      // Frosted windows are rounded by DWM, so the mask steps aside.
+      const flat = max || document.documentElement.classList.contains('frosted');
+      el.classList.toggle('masked', !flat);
       const w = el.offsetWidth, h = el.offsetHeight;
       const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
-      el.style.maskImage = max ? 'none' : `url("data:image/svg+xml,${encodeURIComponent(svg(`<path d="${outline(w, h, radius, 0)}"/>`))}")`;
-      rim.innerHTML = max ? '' : svg(`<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".12" stop-color="#fff" stop-opacity=".16"/><stop offset=".9" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><path d="${outline(w, h, radius, .5)}" fill="none" stroke="url(#rim)"/>`);
+      el.style.maskImage = flat ? 'none' : `url("data:image/svg+xml,${encodeURIComponent(svg(`<path d="${outline(w, h, radius, 0)}"/>`))}")`;
+      rim.innerHTML = flat ? '' : svg(`<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".12" stop-color="#fff" stop-opacity=".16"/><stop offset=".9" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><path d="${outline(w, h, radius, .5)}" fill="none" stroke="url(#rim)"/>`);
     };
     const observer = new ResizeObserver(draw);
     observer.observe(el);
-    return () => { live = false; observer.disconnect(); rim.remove(); };
+    const theme = new MutationObserver(draw);
+    theme.observe(document.documentElement, { attributeFilter: ['class'] });
+    return () => { live = false; theme.disconnect(); observer.disconnect(); rim.remove(); };
   }, [el, radius]);
   return ref;
 }
@@ -211,10 +222,54 @@ function Volume({ audio, setAudio }: { audio?: Audio; setAudio: (a: Audio) => vo
   );
 }
 
+function Onboarding({ paired, done }: { paired: boolean; done: () => void }) {
+  const [step, setStep] = useState(0);
+  const [searched, setSearched] = useState(false);
+  const [autostart, setAutostart] = useState<boolean>();
+  useEffect(() => {
+    call<boolean>('get_autostart').then(setAutostart);
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && done();
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, []);
+  return (
+    <div className="onboarding">
+      <button className="round x" aria-label="Skip setup" onClick={done}>×</button>
+      <section key={step}>
+        {step === 0 && <>
+          <img src={appIcon} alt="" />
+          <h1>Welcome to WinPods</h1>
+          <p>Battery, noise control and more for your AirPods on Windows.</p>
+          <button className="pillbtn" onClick={() => setStep(1)}>Continue</button>
+        </>}
+        {step === 1 && <>
+          <Glyph d={buds} />
+          <h1>Connect Your AirPods</h1>
+          <p>Keep the lid open and hold the back button until the light flashes white (AirPods 4: double-tap the front).</p>
+          {paired ? <button className="pillbtn" onClick={() => setStep(2)}>Continue</button> : <>
+            <button className="pillbtn" onClick={() => { setSearched(true); call('open_pairing'); }}>Find AirPods</button>
+            <button className="skip" onClick={() => setStep(2)}>{searched ? 'Continue' : 'Skip for now'}</button>
+          </>}
+        </>}
+        {step === 2 && <>
+          <h1>Ready to Go</h1>
+          <p>Click the tray icon anytime for battery & ANC controls</p>
+          {autostart !== undefined && <div className="card"><Row label="Start with Windows"><Switch on={autostart} set={v => { setAutostart(v); call('set_autostart', { enabled: v }).then(() => call<boolean>('get_autostart').then(setAutostart)); }} /></Row></div>}
+          <button className="pillbtn" onClick={done}>Get Started</button>
+        </>}
+      </section>
+      <div className="dots" aria-label={`Step ${step + 1} of 3`}>{[0, 1, 2].map(i => <i key={i} className={i === step ? 'on' : ''} />)}</div>
+    </div>
+  );
+}
+
 function Main() {
   const { s, audio, setAudio } = useDevice();
   const [page, setPage] = useState('');
+  const [onboarding, setOnboarding] = useState<boolean>();
+  const finish = () => { setOnboarding(false); call('set_option', { name: 'onboarding_completed', value: 1 }); };
   useEffect(() => {
+    call<{ onboarding_completed: boolean }>('get_config').then(c => setOnboarding(c?.onboarding_completed === false));
     const id = localStorage.getItem('micGuard');
     call('set_mic_guard', { id: id || null });
     if (localStorage.getItem('gestures') === '1') send('headGestures', true);
@@ -226,7 +281,7 @@ function Main() {
   return (
     <div ref={surface} className="window">
       <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
-      <nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
+      {onboarding ? <Onboarding paired={!!s?.connected} done={finish} /> : onboarding === false && <><nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
       <main key={page}>
         <Boundary back={() => setPage('')}>
           {page ? <Page page={page} s={s} audio={audio} /> : <>
@@ -241,7 +296,7 @@ function Main() {
             <footer>{s?.status ?? 'Waiting for AirPods…'}</footer>
           </>}
         </Boundary>
-      </main>
+      </main></>}
     </div>
   );
 }

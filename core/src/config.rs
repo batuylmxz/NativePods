@@ -4,10 +4,10 @@ use std::{fs, io::{self, Write}, path::Path};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Config { pub schema_version: u32, pub volume_cap_enabled: bool, pub volume_cap: u8, pub airpods_volume: Option<u8>, pub low_latency: bool, pub auto_pause: bool, pub auto_resume: bool, pub micro_fade: bool, pub popup_enabled: bool, pub hud_position: u8, pub low_toast: u8, pub popup_compact: bool }
+pub struct Config { pub schema_version: u32, pub volume_cap_enabled: bool, pub volume_cap: u8, pub airpods_volume: Option<u8>, pub low_latency: bool, pub auto_pause: bool, pub auto_resume: bool, pub micro_fade: bool, pub popup_enabled: bool, pub hud_position: u8, pub low_toast: u8, pub popup_compact: bool, pub onboarding_completed: bool }
 
 impl Default for Config {
-    fn default() -> Self { Config { schema_version: 1, volume_cap_enabled: true, volume_cap: 60, airpods_volume: None, low_latency: false, auto_pause: true, auto_resume: true, micro_fade: true, popup_enabled: true, hud_position: 0, low_toast: 20, popup_compact: true } }
+    fn default() -> Self { Config { schema_version: 1, volume_cap_enabled: true, volume_cap: 60, airpods_volume: None, low_latency: false, auto_pause: true, auto_resume: true, micro_fade: true, popup_enabled: true, hud_position: 0, low_toast: 20, popup_compact: true, onboarding_completed: false } }
 }
 
 pub fn load(path: &Path) -> Config {
