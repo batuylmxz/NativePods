@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2B2E35"/><stop offset="1" stop-color="#14161A"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="w" gradientUnits="userSpaceOnUse" x1="250" y1="270" x2="470" y2="770"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9DDE5"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dy="22" stdDeviation="26" flood-opacity=".45"/></filter>
+<g id="bud">
+<ellipse cx="274" cy="420" rx="64" ry="94" transform="rotate(20 274 420)" fill="#C6CBD5"/>
+<rect x="372" y="380" width="80" height="390" rx="40" fill="url(#w)"/>
+<ellipse cx="362" cy="390" rx="112" ry="128" transform="rotate(-12 362 390)" fill="url(#w)"/>
+<rect x="398" y="332" width="28" height="96" rx="14" fill="#2B2E35"/>
+<rect x="392" y="742" width="40" height="12" rx="6" fill="#AEB4BF"/>
+</g>
+</defs>
+<path id="sq" d="M48 360C48 140 140 48 360 48H664C884 48 976 140 976 360V664C976 884 884 976 664 976H360C140 976 48 884 48 664Z" fill="url(#bg)"/>
+<use href="#sq" fill="none"/>
+<path d="M50 360C50 141 141 50 360 50H664C883 50 974 141 974 360V664C974 883 883 974 664 974H360C141 974 50 883 50 664Z" fill="none" stroke="url(#rim)" stroke-width="4"/>
+<g filter="url(#s)"><use href="#bud"/><use href="#bud" transform="matrix(-1 0 0 1 1024 0)"/></g>
+</svg>

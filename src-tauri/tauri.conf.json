@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "WinPods",
+  "version": "0.1.0",
+  "identifier": "io.github.winpods",
+  "build": { "beforeBuildCommand": "npm run build", "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:5173", "frontendDist": "../dist" },
+  "app": { "windows": [{ "title": "WinPods", "width": 620, "height": 640, "minWidth": 500, "minHeight": 500, "decorations": false, "transparent": true, "dragDropEnabled": false, "visible": false }], "security": { "csp": null } },
+  "bundle": { "active": true, "targets": ["nsis"], "windows": { "nsis": { "installMode": "currentUser", "installerHooks": "installer.nsh", "installerIcon": "icons/icon.ico", "languages": ["English"] } }, "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.png"] }
+}

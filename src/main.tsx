@@ -1,0 +1,249 @@
+import { Component, ReactNode, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import './tokens.css';
+
+type Mode = 'Unknown' | 'Off' | 'Transparency' | 'Adaptive' | 'NoiseCancellation';
+type State = { model: { id: string; name: string; anc: boolean; adaptive: boolean }; connected: boolean; left: { battery: number | null; inEar: boolean }; right: { battery: number | null; inEar: boolean }; charging: boolean[]; inCase: boolean[]; caseBattery: number | null; mode: Mode; conversation: boolean; mock: boolean; status: string; controls: Record<string, number> };
+type Dev = { id: string; name: string; active: boolean };
+type Audio = { volume: number; outputs: Dev[]; inputs: Dev[] };
+
+const call = <T,>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args).catch(e => { console.error(cmd, e); return undefined; });
+const send = (type: string, value?: unknown) => call('send', { command: { type, value } });
+const names: Record<string, string> = { Off: 'Off', Transparency: 'Transparency', Adaptive: 'Adaptive', NoiseCancellation: 'Noise Cancellation' };
+const person = 'M12 7.5a3 3 0 100 6 3 3 0 000-6zM6 20c0-3.500 2.700-5 6-5s6 1.500 6 5z';
+const extra: Record<string, string> = { Transparency: 'M5.5 12a6.500 6.500 0 0113 0', Adaptive: 'M19 3v5M16.500 5.500h5', NoiseCancellation: 'M6 14a7 7 0 1112 0M3.500 15a9.500 9.500 0 1117 0' };
+
+const Icon = ({ mode }: { mode: string }) => (
+  <svg viewBox="0 0 24 24" className="icon"><path d={person} fill="currentColor" />{extra[mode] && <path d={extra[mode]} fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeDasharray={mode === 'Transparency' ? '0.1 3' : undefined} />}</svg>
+);
+
+function useDevice() {
+  const [s, setS] = useState<State>();
+  const [audio, setAudio] = useState<Audio>();
+  useEffect(() => {
+    let live = true;
+    const tick = () => {
+      call<State>('get_state').then(v => live && v && setS(v));
+      call<Audio>('audio_state').then(v => live && v && setAudio(v));
+    };
+    tick();
+    const t = setInterval(tick, 700);
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  return { s, audio, setAudio };
+}
+
+const art: Record<string, string> = { 'AirPods 1': 'airpods_1', 'AirPods 2': 'airpods_2', 'AirPods 3': 'airpods_3', 'AirPods 4': 'airpods_4', 'AirPods 4 (ANC)': 'airpods_4_anc', 'AirPods Pro': 'airpods_pro_1', 'AirPods Pro 3': 'airpods_pro_3' };
+
+function Product({ part, model, className }: { part: string; model?: string; className: string }) {
+  const src = `/models/${art[model ?? ''] ?? 'airpods_pro_2'}_${part}.png`;
+  return <Picture key={src} src={src} file={className} />;
+}
+
+function Picture({ src, file }: { src: string; file: string }) {
+  const [missing, setMissing] = useState(false);
+  return missing ? <i className={`shape ${file}`} /> : <img className={`product ${file}`} src={src} alt="" onError={() => setMissing(true)} />;
+}
+
+const Glyph = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="glyph"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const buds = 'M8 4a3 3 0 100 6 3 3 0 000-6zm1 6v10M16 4a3 3 0 100 6 3 3 0 000-6zm-1 6v10';
+const box = 'M5 9a4 4 0 014-4h6a4 4 0 014 4v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM5 10h14M12 14v.1';
+const navIcons: Record<string, string> = {
+  'Audio & Routing': 'M4 17v-5a8 8 0 0116 0v5M4 14h3v6H6a2 2 0 01-2-2zM20 14h-3v6h1a2 2 0 002-2z',
+  'Controls & Gestures': 'M9 12V5a1.5 1.5 0 013 0v6l5 1a2 2 0 012 2l-1 6h-7l-5-6a1.5 1.5 0 012-2z',
+  Accessibility: 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7v.1M7 10h10M12 10v4l-2 4M12 14l2 4',
+  Battery: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',
+};
+
+const Ring = ({ value, label, icon }: { value: number | null | undefined; label?: string; icon?: string }) => (
+  <div className="ring" title={value == null ? undefined : `${value}%`}>
+    <svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" />{value != null && <circle cx="27" cy="27" r="24" pathLength={100} className={value <= 20 ? 'low' : 'good'} strokeDasharray={`${value} 100`} />}</svg>
+    {icon ? <Glyph d={icon} /> : <b>{value == null ? '—' : `${value}%`}</b>}{label && <small>{label}</small>}
+  </div>
+);
+
+function Modes({ s, compact }: { s?: State; compact?: boolean }) {
+  const unknown = !s || s.model.id === 'unknown';
+  const list = [...(localStorage.getItem('showOff') === '1' ? ['Off'] : []), 'Transparency', ...(unknown || s.model.adaptive ? ['Adaptive'] : []), 'NoiseCancellation'];
+  if (s && !unknown && !s.model.anc) return null;
+  const at = list.indexOf(s?.mode ?? '');
+  return (
+    <div className={compact ? 'modes compact' : 'modes'}>
+      {at >= 0 && <i style={{ width: `calc((100% - 8px) / ${list.length})`, transform: `translateX(${at * 100}%)` }} />}
+      {list.map((m, i) => <button key={m} title={names[m]} className={i === at ? 'on' : ''} disabled={!s?.connected} onClick={() => send('setMode', m)}><Icon mode={m} />{!compact && <span>{names[m]}</span>}</button>)}
+    </div>
+  );
+}
+
+const Row = ({ label, note, children, onClick, icon }: { icon?: string; label: string; note?: string; children?: ReactNode; onClick?: () => void }) => (
+  <div className={onClick ? 'row link' : 'row'} onClick={onClick}>{icon && <Glyph d={icon} />}<span className="grow">{label}{note && <small>{note}</small>}</span>{children}</div>
+);
+const Switch = ({ on, off, set }: { on: boolean; off?: boolean; set: (v: boolean) => void }) => <button role="switch" aria-checked={on} disabled={off} className="switch" onClick={() => set(!on)} />;
+const Card = ({ children }: { children: ReactNode }) => <div className="card">{children}</div>;
+
+function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
+  const [cap, setCap] = useState<{ volume_cap_enabled: boolean; volume_cap: number; [key: string]: number | boolean }>();
+  const [guard, setGuard] = useState(localStorage.getItem('micGuard') ?? '');
+  const [gestures, setGestures] = useState(localStorage.getItem('gestures') === '1');
+  const [showOff, setShowOff] = useState(localStorage.getItem('showOff') === '1');
+  useEffect(() => { call<typeof cap>('get_config').then(setCap); }, []);
+  const [lat, setLat] = useState<[boolean, string]>([false, 'Inactive']);
+  useEffect(() => { const t = () => call<[boolean, string]>('low_latency').then(v => v && setLat(v)); t(); const i = setInterval(t, 1000); return () => clearInterval(i); }, []);
+  const off = !s?.connected;
+  const get = (id: number) => s?.controls?.[id];
+  const set = (id: number, v: number) => send('control', [id, v]);
+  const toggle = (label: string, id: number) => <Row label={label}><Switch on={get(id) === 1} off={off} set={v => set(id, v ? 1 : 2)} /></Row>;
+  const choice = (label: string, id: number, options: string[]) => <Row label={label}><select disabled={off} value={get(id) ?? ''} onChange={e => set(id, +e.target.value)}><option value="" disabled>—</option>{options.map((o, i) => <option key={o} value={i}>{o}</option>)}</select></Row>;
+  const slide = (label: string, id: number) => <Row label={label}><input type="range" key={get(id)} defaultValue={get(id) ?? 50} disabled={off} onPointerUp={e => set(id, +e.currentTarget.value)} /></Row>;
+  const saveCap = (enabled: boolean, value: number) => { setCap({ volume_cap_enabled: enabled, volume_cap: value }); call('set_cap', { enabled, cap: value }); };
+
+  const option = (name: string, value: number) => { setCap(c => c && { ...c, [name]: value }); call('set_option', { name, value }); };
+  const flag = (label: string, name: string) => <Row label={label}><Switch on={!!cap?.[name]} off={!cap} set={v => option(name, v ? 1 : 0)} /></Row>;
+  const pick = (label: string, name: string, options: [number, string][]) => <Row label={label}><select value={Number(cap?.[name] ?? options[0][0])} onChange={e => option(name, +e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>;
+
+  if (page === 'Audio & Routing') return <>
+    <Card>{flag('Automatic Ear Detection', 'auto_pause')}{flag('Smart Auto-Resume', 'auto_resume')}{flag('Micro Fade', 'micro_fade')}<Row label="Balance"><input type="range" defaultValue={50} onPointerUp={e => call('set_balance', { value: +e.currentTarget.value })} /></Row></Card>
+    <Card>{audio?.outputs.length === 0 ? <Row label="No output devices found" /> : audio?.outputs.map(d => <Row key={d.id} label={d.name} onClick={() => call('set_device', { id: d.id })}>{d.active && <b>✓</b>}</Row>) ?? <Row label="Loading outputs…" />}</Card>
+    <Card>
+      <Row label="Low Latency Mode" note={`Reduces wireless audio delay; increases battery drain. ${lat[1]}`}><Switch on={lat[0]} set={v => { setLat([v, lat[1]]); call('set_low_latency', { enabled: v }); }} /></Row>
+      <Row label="Safe Volume Cap"><Switch on={!!cap?.volume_cap_enabled} off={!cap} set={v => saveCap(v, cap!.volume_cap)} /></Row>
+      {cap?.volume_cap_enabled && <Row label={`Maximum ${cap.volume_cap}%`}><input type="range" min="10" value={cap.volume_cap} onChange={e => saveCap(true, +e.target.value)} /></Row>}
+      <Row label="Mic Guard"><select value={guard} onChange={e => { setGuard(e.target.value); localStorage.setItem('micGuard', e.target.value); call('set_mic_guard', { id: e.target.value || null }); }}><option value="">Off</option>{audio?.inputs.filter(d => !/airpods/i.test(d.name)).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Row>
+      <Row label="No sound or muffled audio?"><button onClick={() => call('fix_audio')}>Fix Audio</button></Row>
+    </Card>
+    <Card>
+      <Row label="Conversation Awareness"><Switch on={!!s?.conversation} off={off} set={v => send('setConversation', v)} /></Row>
+      {toggle('Personalized Volume', 0x26)}{slide('Adaptive Audio', 0x2e)}{choice('Microphone', 1, ['Automatic', 'Right', 'Left'])}
+      <Row label="Show Off Mode"><Switch on={showOff} set={v => { setShowOff(v); localStorage.setItem('showOff', v ? '1' : '0'); if (!off) set(0x34, v ? 1 : 2); }} /></Row>
+    </Card>
+  </>;
+  if (page === 'Controls & Gestures') {
+    const cycle = get(0x1a) ?? 0;
+    return <Card>
+      {[['Off', 1], ['Transparency', 4], ['Adaptive', 8], ['NoiseCancellation', 2]].map(([m, bit]) => { const next = cycle ^ +bit; return <Row key={m} label={`Press and hold cycles ${names[m]}`}><Switch on={!!(cycle & +bit)} off={off || next.toString(2).split('1').length < 3} set={() => set(0x1a, next)} /></Row>; })}
+      {toggle('Volume Swipe', 0x25)}
+      <Row label="Head Gestures (beta)" note="Nod: play/pause. Shake: next track."><Switch on={gestures} set={v => { setGestures(v); localStorage.setItem('gestures', v ? '1' : '0'); send('headGestures', v); }} /></Row>
+    </Card>;
+  }
+  if (page === 'Accessibility') return <Card>{toggle('Noise Cancellation with One AirPod', 0x1b)}{slide('Tone Volume', 0x1f)}{choice('Press Speed', 0x17, ['Default', 'Slower', 'Slowest'])}{choice('Hold Duration', 0x18, ['Default', 'Slower', 'Slowest'])}{choice('Swipe Duration', 0x23, ['Default', 'Longer', 'Longest'])}</Card>;
+  if (page === 'Battery') return <><div className="hero"><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></div><Card>{['Left', 'Right', 'Case'].map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
+  return <Card>
+    {flag('Lid-Open Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
+    {pick('HUD Position', 'hud_position', [[0, 'Top Center'], [1, 'Top Left'], [2, 'Top Right']])}
+    <Row label="Cycle Modes Hotkey"><em>Ctrl + Alt + N</em></Row>
+    <Row label="Listening Mode HUD"><button onClick={() => call('test_hud')}>Test Mode HUD</button><button onClick={() => call('preview_hud')}>Preview Mode Cycle</button></Row>
+    <Row label="Driver" note="Opens official instructions; installing needs Administrator."><button onClick={() => call('open_driver_setup')}>Install MagicAAP Driver</button></Row>
+    <Row label="Model"><em>{s && s.model.id !== 'unknown' ? s.model.name : 'Not detected'}</em></Row>
+    <Row label="Diagnostics" note={s?.status}><button onClick={() => call('open_log')}>Open Log File</button><button onClick={() => call<string>('diagnostics').then(t => navigator.clipboard.writeText(t ?? ''))}>Copy Report</button></Row>
+  </Card>;
+}
+
+class Boundary extends Component<{ back: () => void; children: ReactNode }, { error?: string }> {
+  state: { error?: string } = {};
+  static getDerivedStateFromError(e: Error) { return { error: e.message }; }
+  render() {
+    return this.state.error ? <Card><Row label={this.state.error}><button onClick={() => this.setState({ error: undefined })}>Retry</button><button onClick={this.props.back}>Back</button></Row></Card> : this.props.children;
+  }
+}
+
+function Volume({ audio, setAudio }: { audio?: Audio; setAudio: (a: Audio) => void }) {
+  const v = audio?.volume ?? 0;
+  return (
+    <div className="volume"><Glyph d="M5 10h3l4-4v12l-4-4H5zM16 10a3 3 0 010 4" /><input type="range" aria-label="Volume" value={v} style={{ '--v': `${v}%` } as React.CSSProperties} onChange={e => { if (audio) setAudio({ ...audio, volume: +e.target.value }); call('set_volume', { value: +e.target.value }); }} /><Glyph d="M3 10h3l4-4v12l-4-4H3zM14 9a4 4 0 010 6M17 6a8 8 0 010 12" /></div>
+  );
+}
+
+function Main() {
+  const { s, audio, setAudio } = useDevice();
+  const [page, setPage] = useState('');
+  useEffect(() => {
+    const id = localStorage.getItem('micGuard');
+    call('set_mic_guard', { id: id || null });
+    if (localStorage.getItem('gestures') === '1') send('headGestures', true);
+  }, []);
+  const name = !s || s.model.id === 'unknown' ? 'AirPods' : s.model.name;
+  const l = s?.left.battery, r = s?.right.battery;
+  const split = l != null && r != null && Math.abs(l - r) > 10;
+  return (
+    <div className="window">
+      <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
+      <nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
+      <main key={page}>
+        <Boundary back={() => setPage('')}>
+          {page ? <Page page={page} s={s} audio={audio} /> : <>
+            <div className="hero">
+              <Product part="buds" className="buds-pair" model={name} />{split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
+              <hr /><Product part="case" className="case-closed" model={name} /><Ring value={s?.caseBattery} />
+            </div>
+            <Card><Row label="Name"><em>{name}</em></Row></Card>
+            <div className="card block"><h2>Listening Mode</h2><Modes s={s} /></div>
+            <div className="card inline"><h2>Volume</h2><Volume audio={audio} setAudio={setAudio} /></div>
+            <Card>{['Audio & Routing', 'Controls & Gestures', 'Accessibility', 'Battery'].map(p => <Row key={p} label={p} icon={navIcons[p]} onClick={() => setPage(p)}><em>›</em></Row>)}</Card>
+            <footer>{s?.status ?? 'Waiting for AirPods…'}</footer>
+          </>}
+        </Boundary>
+      </main>
+    </div>
+  );
+}
+
+function Flyout() {
+  const { s } = useDevice();
+  return (
+    <div className="flyout">
+      <button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
+      <hr /><Modes s={s} compact />
+    </div>
+  );
+}
+
+function Popup() {
+  const [p, setP] = useState<{ name: string; left: number | null; right: number | null; case_level: number | null }>();
+  useEffect(() => { call<typeof p>('get_popup').then(v => v && setP(v)); }, []);
+  const [still, setStill] = useState(false);
+  const animated = !still && !!p?.name.startsWith('AirPods Pro 2');
+  const pct = (v?: number | null) => (v == null ? '—' : `~${v}%`);
+  return (
+    <div className="popup">
+      <button className="round x" onClick={() => call('close_popup')}>×</button>
+      <h1>{p?.name ?? 'AirPods'}</h1>
+      {animated ? <video className="stage" src="/models/airpods_pro_2.mp4" autoPlay muted loop playsInline onError={() => setStill(true)} /> : <div className="stage"><Product part="left" className="bud-left" model={p?.name} /><Product part="case" className="case-open" model={p?.name} /><Product part="right" className="bud-right" model={p?.name} /></div>}
+      <p>L: {pct(p?.left)} • R: {pct(p?.right)} • Case: {pct(p?.case_level)}</p>
+      <button className="connect" onClick={() => call('set_link', { connect: true })}>Connect</button>
+    </div>
+  );
+}
+
+function Hud() {
+  const [view, setView] = useState({ text: '', mode: 'Off', on: false });
+  const seq = useRef(0), timer = useRef(0), text = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
+  const pill = useRef<HTMLDivElement>(null), shown = useRef(false);
+  useEffect(() => { if (text.current) setWidth(text.current.offsetWidth + 68); }, [view.text]);
+  useEffect(() => {
+    const unlisten = listen<[string, number]>('hud', ({ payload: [text, id] }) => {
+      seq.current = id;
+      // Already visible: wobble in place instead of replaying the entrance.
+      if (shown.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) pill.current?.animate({ transform: ['scale(1)', 'scale(1.1,.88)', 'scale(.95,1.07)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
+      shown.current = true;
+      clearTimeout(timer.current);
+      const mode = Object.keys(names).find(k => names[k] === text) ?? 'Off';
+      requestAnimationFrame(() => requestAnimationFrame(() => setView({ text, mode, on: true })));
+      timer.current = window.setTimeout(() => { shown.current = false; setView(v => ({ ...v, on: false })); }, 1700);
+    });
+    return () => { unlisten.then(f => f()); };
+  }, []);
+  return (
+    <div ref={pill} style={{ width }} className={view.on ? 'pill on' : 'pill'} onTransitionEnd={e => { if (e.propertyName === 'opacity' && !view.on) { const id = seq.current; setTimeout(() => call('hud_hide', { seq: id }), 70); } }}>
+      <Icon key={view.mode} mode={view.mode} /><span key={view.text} ref={text}>{view.text}</span>
+    </div>
+  );
+}
+
+const label = getCurrentWindow().label;
+document.documentElement.className = `w-${label}`;
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && (label === 'popup' || label === 'flyout')) call('close_popup'); });
+createRoot(document.getElementById('root')!).render(label === 'hud' ? <Hud /> : label === 'popup' ? <Popup /> : label === 'flyout' ? <Flyout /> : <Main />);
