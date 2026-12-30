@@ -11,6 +11,7 @@
 <p> <a href="#-features">Features</a> • <a href="#-download--install">Download</a> • <a href="#-magicaap-driver-setup">MagicAAP Setup</a> • <a href="#-demo-mode">Demo Mode</a> • <a href="#-troubleshooting">Troubleshooting</a> </p>
 
 </div>
+<img width="2688" height="1512" alt="winpods thumbnail" src="https://github.com/user-attachments/assets/75016f4e-630d-49e8-bf5f-d29ed8e828c0" />
 
 ---
 
