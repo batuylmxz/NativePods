@@ -17,7 +17,7 @@ const person = 'M12 7.5a3 3 0 100 6 3 3 0 000-6zM6 20c0-3.500 2.700-5 6-5s6 1.50
 const extra: Record<string, string> = { Transparency: 'M5.5 12a6.500 6.500 0 0113 0', Adaptive: 'M19 3v5M16.500 5.500h5', NoiseCancellation: 'M6 14a7 7 0 1112 0M3.500 15a9.500 9.500 0 1117 0' };
 
 const Icon = ({ mode }: { mode: string }) => (
-  <svg viewBox="0 0 24 24" className="icon"><path d={person} fill="currentColor" />{extra[mode] && <path d={extra[mode]} fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeDasharray={mode === 'Transparency' ? '0.1 3' : undefined} />}</svg>
+  <svg viewBox="0 0 24 24" width="22" height="22" className="icon"><path d={person} fill="currentColor" />{extra[mode] && <path d={extra[mode]} fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeDasharray={mode === 'Transparency' ? '0.1 3' : undefined} />}</svg>
 );
 
 function useDevice() {
@@ -222,7 +222,7 @@ function Hud() {
   const seq = useRef(0), timer = useRef(0), text = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number>();
   const pill = useRef<HTMLDivElement>(null), shown = useRef(false);
-  useEffect(() => { if (text.current) setWidth(text.current.offsetWidth + 68); }, [view.text]);
+  useEffect(() => { if (text.current) setWidth(text.current.offsetWidth + 72); }, [view.text]);
   useEffect(() => {
     const unlisten = listen<[string, number]>('hud', ({ payload: [text, id] }) => {
       seq.current = id;
@@ -238,7 +238,7 @@ function Hud() {
   }, []);
   return (
     <div ref={pill} style={{ width }} className={view.on ? 'pill on' : 'pill'} onTransitionEnd={e => { if (e.propertyName === 'opacity' && !view.on) { const id = seq.current; setTimeout(() => call('hud_hide', { seq: id }), 70); } }}>
-      <Icon key={view.mode} mode={view.mode} /><span key={view.text} ref={text}>{view.text}</span>
+      <Icon key={`icon-${view.mode}`} mode={view.mode} /><span key={`text-${view.text}`} ref={text}>{view.text}</span>
     </div>
   );
 }

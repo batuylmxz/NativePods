@@ -23,7 +23,7 @@ pub fn open_popup(app: &AppHandle, popup: Popup) {
         if app.get_webview_window("popup").is_some() { return; }
         let mut builder = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
             .title("WinPods").inner_size(310.0, 310.0).decorations(false).resizable(false)
-            .always_on_top(true).skip_taskbar(true).focused(false).transparent(true);
+            .always_on_top(true).skip_taskbar(true).focused(false).transparent(true).shadow(false);
         if let Ok(Some(m)) = app.primary_monitor() {
             let size = m.size().to_logical::<f64>(m.scale_factor());
             builder = builder.position((size.width - 340.0) / 2.0, size.height - 390.0);
