@@ -125,7 +125,7 @@ fn disconnected(s: &mut DeviceState, why: &str) {
     s.right.in_ear = false;
     if !crate::pairing::paired() {
         s.model = UNKNOWN;
-        s.status = "Eşleştirilmemiş".into();
+        s.status = "Not paired".into();
     }
 }
 

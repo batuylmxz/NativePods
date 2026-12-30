@@ -23,28 +23,43 @@ pub fn open_popup(app: &AppHandle, popup: Popup) {
     let app = app.clone();
     let seq = SEQ.fetch_add(1, SeqCst) + 1;
     thread::spawn(move || {
-        if app.get_webview_window("popup").is_some() {
-            // The page restarts its own timers.
-            let _ = app.emit_to("popup", "popup", ());
-        } else {
-            // 8 px taller than the 310 px card: the gap above it.
-            let mut builder = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
-                .title("WinPods").inner_size(310.0, 318.0).decorations(false).resizable(false)
-                .always_on_top(true).skip_taskbar(true).focused(false).transparent(true).shadow(false);
-            if let Ok(Some(m)) = app.primary_monitor() {
-                let (area, scale) = (m.work_area(), m.scale_factor());
-                let x = area.position.x as f64 + (area.size.width as f64 - 310.0 * scale) / 2.0;
-                builder = builder.position(x / scale, area.position.y as f64 / scale);
+        let existing = app.get_webview_window("popup");
+        let is_new = existing.is_none();
+        let window = match existing {
+            Some(window) => window,
+            None => {
+                let builder = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
+                    .title("WinPods").inner_size(310.0, 318.0).decorations(false).resizable(false)
+                    .always_on_top(true).skip_taskbar(true).focused(false).transparent(true).shadow(false);
+                let Ok(window) = builder.build() else { return };
+                crate::dwm::strip(&window);
+                window
             }
-            let Ok(window) = builder.build() else { return };
-            crate::dwm::strip(&window);
-        }
+        };
+        place(&app, &window);
+        // The page restarts its own timers; a new window does so on load.
+        if !is_new { let _ = app.emit_to("popup", "popup", ()); }
         // Safety net only; the page closes itself after its fade-out.
         thread::sleep(Duration::from_secs(8));
         if SEQ.load(SeqCst) == seq {
             if let Some(window) = app.get_webview_window("popup") { let _ = window.close(); }
         }
     });
+}
+
+/// Sizes the popup for the chosen style: a small click-through capsule, or the large card.
+fn place(app: &AppHandle, window: &tauri::WebviewWindow) {
+    let config = crate::monitor::get_config();
+    let (width, height) = if config.popup_compact { (340.0, 100.0) } else { (310.0, 318.0) };
+    // The capsule follows the HUD position setting; the card is always centred.
+    let share = match (config.popup_compact, config.hud_position) { (true, 1) => 0.0, (true, 2) => 1.0, _ => 0.5 };
+    let _ = window.set_ignore_cursor_events(config.popup_compact);
+    if let Ok(Some(m)) = app.primary_monitor() {
+        let (area, scale) = (m.work_area(), m.scale_factor());
+        let x = area.position.x as f64 + (area.size.width as f64 - width * scale) * share;
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, area.position.y as f64));
+    }
+    let _ = window.set_size(tauri::LogicalSize::new(width, height));
 }
 
 /// Returns the lid counter when the data is an open-lid message for the selected model.

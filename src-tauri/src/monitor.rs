@@ -30,6 +30,7 @@ pub fn set_option(name: String, value: u8) {
         "auto_resume" => c.auto_resume = value != 0,
         "micro_fade" => c.micro_fade = value != 0,
         "popup_enabled" => c.popup_enabled = value != 0,
+        "popup_compact" => c.popup_compact = value != 0,
         "hud_position" => c.hud_position = value.min(2),
         "low_toast" => c.low_toast = value.min(50),
         _ => {}

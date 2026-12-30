@@ -58,6 +58,13 @@ const navIcons: Record<string, string> = {
   Battery: 'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',
 };
 
+/** Every window shares localStorage, so the choice applies to all of them. */
+const applyTheme = () => document.documentElement.classList.toggle('solid', localStorage.getItem('solid') === '1');
+window.addEventListener('storage', applyTheme);
+
+/** Fade used by the mode HUD and the compact popup. Kept in script so no class change can cut it short. */
+const fadeOut = (el: HTMLElement) => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-4px) scale(.96)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+
 const native = CSS.supports('corner-shape', 'squircle');
 
 /** Same curve as CSS `corner-shape: squircle` (superellipse, n = 4). */
@@ -134,6 +141,7 @@ function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
   const [guard, setGuard] = useState(localStorage.getItem('micGuard') ?? '');
   const [gestures, setGestures] = useState(localStorage.getItem('gestures') === '1');
   const [showOff, setShowOff] = useState(localStorage.getItem('showOff') === '1');
+  const [solid, setSolid] = useState(localStorage.getItem('solid') === '1');
   useEffect(() => { call<typeof cap>('get_config').then(setCap); }, []);
   const [lat, setLat] = useState<[boolean, string]>([false, 'Inactive']);
   useEffect(() => { const t = () => call<[boolean, string]>('low_latency').then(v => v && setLat(v)); t(); const i = setInterval(t, 1000); return () => clearInterval(i); }, []);
@@ -176,6 +184,8 @@ function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
   if (page === 'Accessibility') return <Card>{toggle('Noise Cancellation with One AirPod', 0x1b)}{slide('Tone Volume', 0x1f)}{choice('Press Speed', 0x17, ['Default', 'Slower', 'Slowest'])}{choice('Hold Duration', 0x18, ['Default', 'Slower', 'Slowest'])}{choice('Swipe Duration', 0x23, ['Default', 'Longer', 'Longest'])}</Card>;
   if (page === 'Battery') return <><div className="hero"><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></div><Card>{['Left', 'Right', 'Case'].map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
   return <Card>
+    <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
+    {pick('Connected Popup Style', 'popup_compact', [[1, 'Compact'], [0, 'Large']])}
     {flag('Lid-Open Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
     {pick('HUD Position', 'hud_position', [[0, 'Top Center'], [1, 'Top Left'], [2, 'Top Right']])}
     <Row label="Cycle Modes Hotkey"><em>Ctrl + Alt + N</em></Row>
@@ -243,7 +253,7 @@ function Flyout() {
     <div ref={surface} className="flyout">
       <div className="quick"><button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
       <hr /><Modes s={s} compact /></div>
-      <button className="pillbtn small" onClick={() => call('open_pairing')}>AirPods Ara</button>
+      <button className="pillbtn small" onClick={() => call('open_pairing')}>Find AirPods</button>
     </div>
   );
 }
@@ -255,17 +265,26 @@ function Popup() {
   const [leaving, setLeaving] = useState(false);
   const timers = useRef<number[]>([]);
   const surface = useSquircle(32);
+  const [compact, setCompact] = useState<boolean>();
+  const capsule = useRef<HTMLDivElement>(null), fade = useRef<Animation>();
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => {
     let live = true;
     const show = () => {
       clear();
+      applyTheme();
+      fade.current?.cancel();
       setLeaving(false);
-      call<PopupData>('get_popup').then(v => v && live && setP(v));
-      timers.current.push(window.setTimeout(() => {
-        setLeaving(true);
-        timers.current.push(window.setTimeout(() => call('close_popup'), 280));
-      }, 2500));
+      Promise.all([call<PopupData>('get_popup'), call<{ popup_compact: boolean }>('get_config')]).then(([v, config]) => {
+        if (!live) return;
+        if (v) setP(v);
+        setCompact(!!config?.popup_compact);
+        clear();
+        timers.current.push(window.setTimeout(() => {
+          if (capsule.current) fade.current = fadeOut(capsule.current); else setLeaving(true);
+          timers.current.push(window.setTimeout(() => call('close_popup'), 280));
+        }, 2500));
+      });
     };
     show();
     const unlisten = listen('popup', show);
@@ -274,6 +293,18 @@ function Popup() {
   const [still, setStill] = useState(false);
   const animated = !still && !!p?.name.startsWith('AirPods Pro 2');
   const pct = (v?: number | null) => (v == null ? '—' : `~${v}%`);
+  if (compact === undefined) return null;
+  if (compact) {
+    const l = p?.left, r = p?.right;
+    const split = l != null && r != null && Math.abs(l - r) > 10;
+    return (
+      <div ref={capsule} className="pill on toast" role="status">
+        <Product part="buds" className="toast-buds" model={p?.name} />
+        <div className="toast-text"><b>Connected</b><small>{p?.name ?? 'AirPods'}</small></div>
+        {split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
+      </div>
+    );
+  }
   return (
     <div ref={surface} className={leaving ? 'popup banner leaving' : 'popup banner'}>
       <button className="round x" onClick={() => { clear(); call('close_popup'); }}>×</button>
@@ -310,43 +341,60 @@ function Pair() {
   return (
     <div ref={surface} className="popup pair">
       <button className="round x" onClick={() => call('close_popup')}>×</button>
-      <h1>{p?.auto ? 'AirPods Bulundu — Eşleştir' : 'AirPods Ara'}</h1>
-      <p>Kapağı açık tutun, arkadaki düğmeye beyaz ışık yanana kadar basılı tutun (AirPods 4: ön yüze çift dokunun).</p>
+      <h1>{p?.auto ? 'AirPods found' : 'Find AirPods'}</h1>
+      <p>Keep the lid open and hold the back button until the light flashes white (AirPods 4: double-tap the front of the case).</p>
       <div className="list">
-        {p?.found.map(d => <Row key={d.id} label={d.name}><button className="pillbtn small" disabled={p.pairing || done} onClick={() => call('pair_device', { id: d.id })}>Eşleştir</button></Row>)}
-        {p?.paired.map(d => <Row key={d.id} label={d.name} note="Eşleşmiş"><button className="pillbtn small" onClick={() => call('set_link', { connect: true })}>Eşleşmiş — Bağlan</button></Row>)}
+        {p?.found.map(d => <Row key={d.id} label={d.name}><button className="pillbtn small" disabled={p.pairing || done} onClick={() => call('pair_device', { id: d.id })}>Pair</button></Row>)}
+        {p?.paired.map(d => <Row key={d.id} label={d.name} note="Paired"><button className="pillbtn small" onClick={() => call('set_link', { connect: true })}>Connect</button></Row>)}
       </div>
-      <p role="status">{done ? 'Eşleşti' : p?.pairing ? 'Eşleştiriliyor…' : p?.failed ? 'Eşleştirme tamamlanamadı' : p?.scanning ? 'Aranıyor…' : p?.found.length ? '' : 'Yeni AirPods bulunamadı'}</p>
-      {fallback && <button className="pillbtn" onClick={() => call('open_bluetooth_settings')}>Bluetooth ayarlarını aç</button>}
-      {p && !p.scanning && !p.pairing && !done && <button className="pillbtn" onClick={() => call('pair_scan')}>Tekrar ara</button>}
+      <p role="status">{done ? 'Paired' : p?.pairing ? 'Pairing…' : p?.failed ? 'Pairing failed' : p?.scanning ? 'Searching…' : p?.found.length ? '' : 'No new AirPods found'}</p>
+      {fallback && <button className="pillbtn" onClick={() => call('open_bluetooth_settings')}>Open Bluetooth settings</button>}
+      {p && !p.scanning && !p.pairing && !done && <button className="pillbtn" onClick={() => call('pair_scan')}>Search again</button>}
     </div>
   );
 }
 
 function Hud() {
-  const [view, setView] = useState({ text: '', mode: 'Off', on: false, resume: false });
-  const leaving = useRef(false);
-  const seq = useRef(0), timer = useRef(0), text = useRef<HTMLSpanElement>(null);
+  const [view, setView] = useState({ text: '', mode: 'Off', on: false });
+  const timer = useRef(0), text = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number>();
-  const pill = useRef<HTMLDivElement>(null), shown = useRef(false);
+  const pill = useRef<HTMLDivElement>(null), shown = useRef(false), fade = useRef<Animation>();
   useEffect(() => { if (text.current) setWidth(text.current.offsetWidth + 72); }, [view.text]);
   useEffect(() => {
     const unlisten = listen<[string, number]>('hud', ({ payload: [text, id] }) => {
-      seq.current = id;
-      // Already visible: wobble in place instead of replaying the entrance.
-      if (shown.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) pill.current?.animate({ transform: ['scale(1)', 'scale(1.1,.88)', 'scale(.95,1.07)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
-      const visible = shown.current, resume = leaving.current;
-      leaving.current = false;
-      shown.current = true;
       clearTimeout(timer.current);
+      applyTheme();
+      const el = pill.current!;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const out = fade.current;
+      fade.current = undefined;
+      if (out && shown.current) {
+        // Caught mid-fade: glide back from wherever it is.
+        const { opacity, transform } = getComputedStyle(el);
+        out.cancel();
+        el.animate([{ opacity, transform }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      } else {
+        out?.cancel();
+        // Already visible: wobble in place instead of replaying the entrance.
+        if (shown.current && !still) el.animate({ transform: ['scale(1)', 'scale(1.1,.88)', 'scale(.95,1.07)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
+      }
+      shown.current = true;
       const mode = Object.keys(names).find(k => names[k] === text) ?? 'Off';
-      requestAnimationFrame(() => requestAnimationFrame(() => setView(v => ({ text, mode, on: true, resume: visible ? v.resume : resume }))));
-      timer.current = window.setTimeout(() => { shown.current = false; leaving.current = true; setView(v => ({ ...v, on: false })); }, 1700);
+      requestAnimationFrame(() => requestAnimationFrame(() => setView({ text, mode, on: true })));
+      timer.current = window.setTimeout(() => {
+        const animation = fade.current = fadeOut(el);
+        animation.onfinish = () => {
+          shown.current = false;
+          setView(v => ({ ...v, on: false }));
+          // Let the last transparent frame reach the screen before the window is hidden.
+          timer.current = window.setTimeout(() => call('hud_hide', { seq: id }), 80);
+        };
+      }, 1700);
     });
     return () => { unlisten.then(f => f()); };
   }, []);
   return (
-    <div ref={pill} style={{ width }} className={`pill${view.on ? ' on' : ''}${view.resume ? ' resume' : ''}`} onTransitionEnd={e => { if (e.propertyName === 'opacity' && !view.on) { leaving.current = false; const id = seq.current; setTimeout(() => call('hud_hide', { seq: id }), 70); } }}>
+    <div ref={pill} style={{ width }} className={view.on ? 'pill on' : 'pill'}>
       <Icon key={`icon-${view.mode}`} mode={view.mode} /><span key={`text-${view.text}`} ref={text}>{view.text}</span>
     </div>
   );
@@ -354,5 +402,6 @@ function Hud() {
 
 const label = getCurrentWindow().label;
 document.documentElement.className = `w-${label}`;
+applyTheme();
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && (label === 'popup' || label === 'flyout' || label === 'pair')) call('close_popup'); });
 createRoot(document.getElementById('root')!).render(label === 'hud' ? <Hud /> : label === 'popup' ? <Popup /> : label === 'pair' ? <Pair /> : label === 'flyout' ? <Flyout /> : <Main />);
