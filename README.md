@@ -6,7 +6,8 @@
 
 <p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows.</strong> </p>
 
-<img width="2688" height="1512" alt="winpods thumbnail" src="https://github.com/user-attachments/assets/75016f4e-630d-49e8-bf5f-d29ed8e828c0" />
+<img width="2560" height="1440" alt="winpods-thumbnail" src="https://github.com/user-attachments/assets/45bf28de-8efa-4ba4-a821-1ba513cfbaf9" />
+
 
 <p> <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" /> <img src="https://img.shields.io/badge/Core-Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Core: Rust" /> <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Framework: Tauri v2" /> <img src="https://img.shields.io/badge/Driver-MagicAAP-1C1C1E?style=flat-square&logo=apple&logoColor=white" alt="Driver: MagicAAP" /> </p>
 
