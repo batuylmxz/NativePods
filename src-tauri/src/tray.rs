@@ -157,7 +157,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let auto = app.autolaunch();
                 let _ = if auto.is_enabled().unwrap_or(false) { auto.disable() } else { auto.enable() };
             }
-            "testpopup" => crate::ble::open_popup(app, crate::ble::Popup { model: winpods_core::catalog::UNKNOWN, name: "AirPods".into(), left: Some(80), right: Some(70), case_level: Some(50) }),
+            "testpopup" => crate::ble::test_popup(app.clone()),
             id => {
                 if let Some((_, _, mode)) = MODES.iter().find(|m| m.0 == id) {
                     let _ = app.state::<Transport>().lock().unwrap().apply(Command::SetMode(*mode));

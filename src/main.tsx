@@ -49,21 +49,25 @@ const outlines: Record<Model['form'], string> = {
   over_ear: 'M22 48V40a26 26 0 0152 0v8M16 48h12a4 4 0 014 4v20a4 4 0 01-4 4h-6a8 8 0 01-8-8V52a4 4 0 012-4zM80 48H68a4 4 0 00-4 4v20a4 4 0 004 4h6a8 8 0 008-8V52a4 4 0 00-2-4z',
   unknown: 'M20 48h8l5-12 8 24 8-32 8 28 5-8h14',
 };
-const Placeholder = ({ form, file }: { form: Model['form']; file: string }) => <svg viewBox="0 0 96 96" className={`shape ${file}`} aria-hidden="true"><path d={outlines[form]} /></svg>;
+const caseOutline = 'M20 40a14 14 0 0114-14h28a14 14 0 0114 14v18a14 14 0 01-14 14H34a14 14 0 01-14-14zM20 44h56M48 52v.1';
+const Placeholder = ({ form, part, file }: { form: Model['form']; part: string; file: string }) => <svg viewBox="0 0 96 96" className={`shape ${file}`} aria-hidden="true"><path d={part === 'case' ? caseOutline : outlines[form]} /></svg>;
 
 /** Never falls back to another model's artwork. */
 function Product({ part, model, className }: { part: string; model?: Model; className: string }) {
-  if (!model?.asset) return <Placeholder form={model?.form ?? 'unknown'} file={className} />;
+  if (!model?.asset) return <Placeholder form={model?.form ?? 'unknown'} part={part} file={className} />;
   const src = `/models/${model.asset}_${part}.png`;
-  return <Picture key={src} src={src} form={model.form} file={className} />;
+  return <Picture key={src} src={src} form={model.form} part={part} file={className} />;
 }
 
-function Picture({ src, form, file }: { src: string; form: Model['form']; file: string }) {
+function Picture({ src, form, part, file }: { src: string; form: Model['form']; part: string; file: string }) {
   const [missing, setMissing] = useState(false);
-  return missing ? <Placeholder form={form} file={file} /> : <img className={`product ${file}`} src={src} alt="" onError={() => setMissing(true)} />;
+  return missing ? <Placeholder form={form} part={part} file={file} /> : <img className={`product ${file}`} src={src} alt="" onError={() => setMissing(true)} />;
 }
 
 const single = (m?: Model) => m?.separateBuds === false;
+
+/** Popup artwork: the buds, plus the case for models that have one. An unknown model gets the neutral wave only. */
+const Art = ({ model, prefix }: { model?: Model; prefix: string }) => <><Product part="buds" className={`${prefix}-buds`} model={model} />{model?.asset && model.caseBattery && <Product part="case" className={`${prefix}-case`} model={model} />}</>;
 
 function Hero({ s }: { s?: State }) {
   if (!s?.connected) return (
@@ -73,11 +77,20 @@ function Hero({ s }: { s?: State }) {
     </div>
   );
   const { model } = s, l = s.left.battery, r = s.right.battery;
-  const split = !single(model) && l != null && r != null && Math.abs(l - r) > 10;
-  return (
+  if (model.form === 'over_ear') return (
     <div className="hero stack" key={model.id}>
-      <div className="visual"><Product part="buds" className="buds-pair" model={model} />{model.caseBattery && <Product part="case" className="case-closed" model={model} />}</div>
-      <div className="levels">{split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}{model.caseBattery && <Ring value={s.caseBattery} label="Case" />}</div>
+      <div className="visual"><Product part="buds" className="buds-pair" model={model} /></div>
+      <div className="levels"><Ring value={l ?? r} /></div>
+    </div>
+  );
+  // One row, one ring for both buds: it shows the lower one, and hovering it gives each side.
+  const low = l != null && r != null ? Math.min(l, r) : l ?? r;
+  return (
+    <div className="hero row-art" key={model.id}>
+      <Product part="buds" className="buds-pair" model={model} />
+      <Ring value={low} title={l != null && r != null && l !== r ? `L: ${l}% \u2022 R: ${r}%` : undefined} />
+      <Product part="case" className="case-closed" model={model} />
+      <Ring value={s.caseBattery} />
     </div>
   );
 }
@@ -155,8 +168,8 @@ function useSquircle(radius: number) {
   return ref;
 }
 
-const Ring = ({ value, label, icon }: { value: number | null | undefined; label?: string; icon?: string }) => (
-  <div className="ring" title={value == null ? undefined : `${value}%`}>
+const Ring = ({ value, label, icon, title }: { value: number | null | undefined; label?: string; icon?: string; title?: string }) => (
+  <div className="ring" title={title ?? (value == null ? undefined : `${value}%`)}>
     <svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" />{value != null && <circle cx="27" cy="27" r="24" pathLength={100} className={value <= 20 ? 'low' : 'good'} strokeDasharray={`${value} 100`} />}</svg>
     {icon ? <Glyph d={icon} /> : <b>{value == null ? '—' : `${value}%`}</b>}{label && <small>{label}</small>}
   </div>
@@ -459,7 +472,7 @@ function Popup() {
     const split = !one && l != null && r != null && Math.abs(l - r) > 10;
     return (
       <div ref={capsule} className="pill on toast" role="status">
-        <Product part="buds" className="toast-buds" model={p?.model} />
+        <Art model={p?.model} prefix="toast" />
         <div className="toast-text"><b>Connected</b><small>{p?.name ?? 'AirPods'}</small></div>
         {split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
       </div>
@@ -469,7 +482,7 @@ function Popup() {
     <div ref={surface} className={leaving ? 'popup banner leaving' : 'popup banner'}>
       <button className="round x" onClick={() => { clear(); call('close_popup'); }}>×</button>
       <h1>{p?.name ?? 'AirPods'}</h1>
-      {animated ? <video className="stage" key={asset} src={`/models/${asset}.mp4`} autoPlay muted loop playsInline onError={() => setStill(asset!)} /> : <div className="stage">{one || !asset ? <Product part="buds" className="buds-pair" model={p?.model} /> : <><Product part="left" className="bud-left" model={p?.model} /><Product part="case" className="case-open" model={p?.model} /><Product part="right" className="bud-right" model={p?.model} /></>}</div>}
+      {animated ? <video className="stage" key={asset} src={`/models/${asset}.mp4`} autoPlay muted loop playsInline onError={() => setStill(asset!)} /> : <div className="stage"><Art model={p?.model} prefix="stage" /></div>}
       <p>{one ? `Battery: ${pct(p?.left ?? p?.right)}` : `L: ${pct(p?.left)} • R: ${pct(p?.right)} • Case: ${pct(p?.case_level)}`}</p>
       <div className="connected">Connected</div>
     </div>

@@ -143,7 +143,15 @@ fn run(app: AppHandle) -> windows::core::Result<()> {
     }
 }
 
+/// The connected AirPods with their real levels; neutral sample data only when nothing is connected.
 #[tauri::command]
 pub fn test_popup(app: AppHandle) {
-    open_popup(&app, Popup { model: UNKNOWN, name: "AirPods".into(), left: Some(80), right: Some(80), case_level: Some(60) });
+    // The transport lock is released at the end of this statement, before the popup opens.
+    let s = app.state::<Transport>().lock().unwrap().state();
+    let popup = if s.connected {
+        Popup { model: s.model, name: s.model.name.into(), left: s.left.battery, right: s.right.battery, case_level: s.case_battery }
+    } else {
+        Popup { model: UNKNOWN, name: UNKNOWN.name.into(), left: Some(80), right: Some(80), case_level: Some(60) }
+    };
+    open_popup(&app, popup);
 }
