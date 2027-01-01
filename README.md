@@ -4,7 +4,7 @@
 
 <h1>WinPods</h1>
 
-<p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows.</strong> </p>
+<p> <strong>Your Airpods right at home on Windows. </strong> </p>
 
 <img width="2560" height="1440" alt="winpods-thumbnail" src="https://github.com/user-attachments/assets/45bf28de-8efa-4ba4-a821-1ba513cfbaf9" />
 
