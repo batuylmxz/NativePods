@@ -13,6 +13,10 @@ const MODES: [(&str, &str, Mode); 4] = [
     ("anc", "Noise Cancellation", Mode::NoiseCancellation),
 ];
 
+/// The earbuds artwork of `icons/tray-black.svg`, pre-rendered as 80×56 straight RGBA:
+/// four samples per tray pixel, 20×14 px in the middle of the battery ring.
+const BUDS: &[u8; 80 * 56 * 4] = include_bytes!("../icons/tray-buds.rgba");
+
 static UPDATER: Mutex<Option<thread::Thread>> = Mutex::new(None);
 
 /// Redraws the tooltip and menu now instead of at the next tick.
@@ -57,8 +61,9 @@ fn light_taskbar() -> bool {
     status == 0 && value == 1
 }
 
-/// A tiny battery ring around an earbuds or case symbol, drawn for the tray.
-fn glyph(light: bool, level: Option<u8>, charging: bool, case: bool) -> Image<'static> {
+/// The single tray icon: a battery ring around the earbuds.
+/// The white artwork is dimmed on a light taskbar so that it stays visible.
+fn glyph(light: bool, level: Option<u8>, charging: bool) -> Image<'static> {
     let ink = if light { 0u8 } else { 255 };
     let color = match level {
         _ if charging => [255, 214, 10],
@@ -66,7 +71,6 @@ fn glyph(light: bool, level: Option<u8>, charging: bool, case: bool) -> Image<'s
         _ => [48, 209, 88],
     };
     let filled = level.map_or(0.0, |v| v as f32 / 100.0);
-    let near = |x: f32, y: f32, cx: f32, cy: f32, r: f32| (x - cx).hypot(y - cy) <= r;
     let mut rgba = Vec::with_capacity(32 * 32 * 4);
     for py in 0..32 {
         for px in 0..32 {
@@ -76,19 +80,16 @@ fn glyph(light: bool, level: Option<u8>, charging: bool, case: bool) -> Image<'s
                 let y = py as f32 + ((i / 4) as f32 + 0.5) / 4.0;
                 let radius = (x - 16.0).hypot(y - 16.0);
                 let turn = ((x - 16.0).atan2(16.0 - y) / std::f32::consts::TAU).rem_euclid(1.0);
-                let m = if x > 16.0 { 32.0 - x } else { x };
-                let symbol = if case {
-                    let (dx, dy) = (((x - 16.0).abs() - 4.0).max(0.0), ((y - 16.0).abs() - 3.0).max(0.0));
-                    dx.hypot(dy) <= 3.0 && (y - 14.0).abs() > 0.6
-                } else {
-                    near(m, y, 12.2, 12.5, 3.3) || near(m, y, 13.6, y.clamp(13.0, 22.0), 1.5)
-                };
+                let (bx, by) = ((x - 6.0) * 4.0, (y - 9.0) * 4.0);
+                let bud = (bx >= 0.0 && bx < 80.0 && by >= 0.0 && by < 56.0).then(|| {
+                    let o = (by as usize * 80 + bx as usize) * 4;
+                    let shade = |v: u8| if light { (v as u16 * 2 / 5) as u8 } else { v };
+                    [shade(BUDS[o]), shade(BUDS[o + 1]), shade(BUDS[o + 2]), BUDS[o + 3]]
+                });
                 let pixel = if (12.5..=16.0).contains(&radius) {
                     if turn < filled { Some([color[0], color[1], color[2], 255]) } else { Some([ink, ink, ink, 70]) }
-                } else if symbol {
-                    Some([ink, ink, ink, 255])
                 } else {
-                    None
+                    bud
                 };
                 if let Some(p) = pixel {
                     let a = p[3] as u32;
@@ -138,7 +139,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let (a, b) = (PredefinedMenuItem::separator(app)?, PredefinedMenuItem::separator(app)?);
     let menu = Menu::with_items(app, &[&battery, &status, &a, &modes[0].0, &modes[1].0, &modes[2].0, &modes[3].0, &b, &link, &latency, &fix, &startup, &test, &open, &quit])?;
     let tray = TrayIconBuilder::new()
-        .icon(glyph(light_taskbar(), None, false, false))
+        .icon(glyph(light_taskbar(), None, false))
         .tooltip("NativePods")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -166,16 +167,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
 
-    let case_tray = TrayIconBuilder::with_id("case")
-        .icon(glyph(light_taskbar(), None, false, true))
-        .tooltip("Case")
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } = event {
-                crate::flyout::toggle(tray.app_handle(), position);
-            }
-        })
-        .build(app)?;
-
     let app = app.clone();
     thread::spawn(move || {
         *UPDATER.lock().unwrap() = Some(thread::current());
@@ -185,7 +176,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             let s = app.state::<Transport>().lock().unwrap().state();
             let (levels, place) = summary(&s);
             let short = match s.mode { Mode::NoiseCancellation => "ANC", Mode::Transparency => "Transparency", Mode::Adaptive => "Adaptive", Mode::Off => "Off", Mode::Unknown => "Unknown" };
-            let _ = tray.set_tooltip(Some(if s.connected { format!("{levels} | {short}") } else { s.status.clone() }));
+            let _ = tray.set_tooltip(Some(if s.connected {
+                format!("{levels} | {short}")
+            } else if let Some(v) = s.case_battery {
+                format!("{} | Case: {v}%", s.status)
+            } else {
+                s.status.clone()
+            }));
             let _ = battery.set_text(&levels);
             let _ = status.set_text(&place);
             let _ = startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
@@ -205,15 +202,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 }
             }
             let pods_charging = s.charging[0] || s.charging[1];
-            let key = (light_taskbar(), lowest, pods_charging, s.case_battery, s.charging[2]);
+            let key = (light_taskbar(), lowest, pods_charging);
             if last != Some(key) {
-                let _ = tray.set_icon(Some(glyph(key.0, lowest, pods_charging, false)));
-                let _ = case_tray.set_icon(Some(glyph(key.0, s.case_battery, key.4, true)));
-                let _ = case_tray.set_tooltip(Some(s.case_battery.map_or("Case: —".into(), |v| format!("Case: {v}%"))));
+                let _ = tray.set_icon(Some(glyph(key.0, key.1, key.2)));
                 last = Some(key);
             }
-            // The case ring only appears once its level is known.
-            let _ = case_tray.set_visible(s.case_battery.is_some());
             thread::park_timeout(Duration::from_secs(1));
         }
     });
