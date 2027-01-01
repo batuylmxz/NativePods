@@ -2,7 +2,7 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v1.1.0']
+    tags: ['v*', '[0-9]*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,6 +18,62 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
+      - name: Use the release tag as the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#[vV]}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like v1.2.3 (got $GITHUB_REF_NAME)"
+            exit 1
+          fi
+          echo "Syncing app version to: $VERSION"
+          VERSION="$VERSION" node -e '
+            const fs = require("fs");
+            const ver = process.env.VERSION;
+
+            for (const f of ["package.json", "src-tauri/tauri.conf.json"]) {
+              if (!fs.existsSync(f)) {
+                console.log("Skipped (not found):", f);
+                continue;
+              }
+              const raw = fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "");
+              const json = JSON.parse(raw);
+              if (f === "src-tauri/tauri.conf.json") {
+                if (json.package && "version" in json.package) {
+                  json.package.version = ver;
+                } else {
+                  json.version = ver;
+                }
+              } else {
+                json.version = ver;
+              }
+              fs.writeFileSync(f, JSON.stringify(json, null, 2) + "\n");
+              console.log("Updated", f, "->", ver);
+            }
+
+            const cargo = "src-tauri/Cargo.toml";
+            if (fs.existsSync(cargo)) {
+              const raw = fs.readFileSync(cargo, "utf8").replace(/^\uFEFF/, "");
+              const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+              const lines = raw.split(/\r?\n/);
+              let inPkg = false;
+              let updated = false;
+              for (let i = 0; i < lines.length; i++) {
+                if (/^\s*\[/.test(lines[i])) {
+                  inPkg = /^\s*\[package\]\s*$/.test(lines[i]);
+                } else if (inPkg && !updated && /^\s*version\s*=\s*"[^"]*"/.test(lines[i])) {
+                  lines[i] = lines[i].replace(/version\s*=\s*"[^"]*"/, `version = "${ver}"`);
+                  updated = true;
+                }
+              }
+              if (!updated) {
+                throw new Error("Could not find version in [package] inside " + cargo);
+              }
+              fs.writeFileSync(cargo, lines.join(eol));
+              console.log("Updated", cargo, "->", ver);
+            }
+          '
       - run: npx tauri icon src-tauri/icons/icon.svg
       - run: cargo test --manifest-path core/Cargo.toml
       - run: cargo clippy --manifest-path core/Cargo.toml
@@ -32,7 +88,7 @@ jobs:
           name: WinPods-portable
           path: src-tauri/target/release/winpods.exe
           if-no-files-found: error
-      - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: src-tauri/target/release/bundle/nsis/*.exe
