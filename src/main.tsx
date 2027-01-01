@@ -66,7 +66,7 @@ function Picture({ src, form, part, file }: { src: string; form: Model['form']; 
 
 const single = (m?: Model) => m?.separateBuds === false;
 
-/** Popup artwork: the buds, plus the case for models that have one. An unknown model gets the neutral wave only. */
+/** Large popup still artwork: the buds, plus the case for models that have one. An unknown model gets the neutral wave only. */
 const Art = ({ model, prefix }: { model?: Model; prefix: string }) => <><Product part="buds" className={`${prefix}-buds`} model={model} />{model?.asset && model.caseBattery && <Product part="case" className={`${prefix}-case`} model={model} />}</>;
 
 function Hero({ s }: { s?: State }) {
@@ -108,7 +108,7 @@ const navIcons: Record<string, string> = {
 
 /** Every window shares localStorage, so the choice applies to all of them. */
 const applyTheme = () => {
-  const root = document.documentElement, solid = localStorage.getItem('solid') === '1';
+  const root = document.documentElement, solid = localStorage.getItem('solid') !== '0';
   root.classList.toggle('solid', solid);
   // Only windows that the surface fills edge to edge can be blurred.
   if (['main', 'flyout', 'pair'].includes(label)) call<boolean>('set_glass', { on: !solid }).then(v => root.classList.toggle('frosted', !!v));
@@ -256,7 +256,7 @@ function UpdateRow({ update }: { update: ReturnType<typeof useUpdate> }) {
   }[result.status];
   return (
     <div className="row" role="status">
-      <span className="grow">WinPods {version && `v${version}`}{text && <small>{text}</small>}</span>
+      <span className="grow">NativePods {version && `v${version}`}{text && <small>{text}</small>}</span>
       {!checking && result?.status === 'update_available' && <button className="pillbtn small" onClick={() => download(result)}>Download</button>}
       <button className="pillbtn small" disabled={checking} onClick={check}>Check for Updates</button>
     </div>
@@ -268,7 +268,7 @@ function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Aud
   const [guard, setGuard] = useState(localStorage.getItem('micGuard') ?? '');
   const [gestures, setGestures] = useState(localStorage.getItem('gestures') === '1');
   const [showOff, setShowOff] = useState(localStorage.getItem('showOff') === '1');
-  const [solid, setSolid] = useState(localStorage.getItem('solid') === '1');
+  const [solid, setSolid] = useState(localStorage.getItem('solid') !== '0');
   useEffect(() => { call<typeof cap>('get_config').then(setCap); }, []);
   const [lat, setLat] = useState<[boolean, string]>([false, 'Inactive']);
   useEffect(() => { const t = () => call<[boolean, string]>('low_latency').then(v => v && setLat(v)); t(); const i = setInterval(t, 1000); return () => clearInterval(i); }, []);
@@ -311,7 +311,7 @@ function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Aud
   if (page === 'Accessibility') return <Card>{toggle('Noise Cancellation with One AirPod', 0x1b)}{slide('Tone Volume', 0x1f)}{choice('Press Speed', 0x17, ['Default', 'Slower', 'Slowest'])}{choice('Hold Duration', 0x18, ['Default', 'Slower', 'Slowest'])}{choice('Swipe Duration', 0x23, ['Default', 'Longer', 'Longest'])}</Card>;
   if (page === 'Battery') return <><div className="hero">{s?.connected && single(s.model) ? <Ring value={s.left.battery ?? s.right.battery} label="Battery" /> : <><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></>}</div><Card>{(s?.connected && single(s.model) ? ['Headphones'] : ['Left', 'Right', 'Case']).map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 || single(s.model) ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : single(s.model) ? '' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
   return <><Card>
-    <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
+    <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); call('set_option', { name: 'solid', value: +e.target.value }); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
     {pick('Connected Popup Style', 'popup_compact', [[1, 'Compact'], [0, 'Large']])}
     {flag('Connection Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
     {pick('HUD Position', 'hud_position', [[0, 'Top Center'], [1, 'Top Left'], [2, 'Top Right']])}
@@ -354,7 +354,7 @@ function Onboarding({ paired, done }: { paired: boolean; done: () => void }) {
       <section key={step}>
         {step === 0 && <>
           <img src={appIcon} alt="" />
-          <h1>Welcome to WinPods</h1>
+          <h1>Welcome to NativePods</h1>
           <p>Battery, noise control and more for your AirPods on Windows.</p>
           <button className="pillbtn" onClick={() => setStep(1)}>Continue</button>
         </>}
@@ -385,7 +385,11 @@ function Main() {
   const [onboarding, setOnboarding] = useState<boolean>();
   const finish = () => { setOnboarding(false); call('set_option', { name: 'onboarding_completed', value: 1 }); };
   useEffect(() => {
-    call<{ onboarding_completed: boolean }>('get_config').then(c => setOnboarding(c?.onboarding_completed === false));
+    call<{ onboarding_completed: boolean; solid: boolean }>('get_config').then(c => {
+      setOnboarding(c?.onboarding_completed === false);
+      // The settings file decides the appearance; localStorage mirrors it for the other windows.
+      if (c) { localStorage.setItem('solid', c.solid ? '1' : '0'); applyTheme(); }
+    });
     const id = localStorage.getItem('micGuard');
     call('set_mic_guard', { id: id || null });
     if (localStorage.getItem('gestures') === '1') send('headGestures', true);
@@ -396,7 +400,7 @@ function Main() {
   const banner = onboarding === false ? update.banner : undefined;
   return (
     <div ref={surface} className="window">
-      <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{banner && <div className="update-strip" role="status"><i /><span className="grow">v{banner.latest_version} available</span><button className="pillbtn small" onClick={() => download(banner)}>Download</button><button className="update-close" aria-label="Dismiss update" onClick={update.dismiss}>×</button></div>}{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
+      <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>NativePods</span>{banner && <div className="update-strip" role="status"><i /><span className="grow">v{banner.latest_version} available</span><button className="pillbtn small" onClick={() => download(banner)}>Download</button><button className="update-close" aria-label="Dismiss update" onClick={update.dismiss}>×</button></div>}{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
       {onboarding ? <Onboarding paired={!!s?.connected} done={finish} /> : onboarding === false && <><nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
       <main key={page}>
         <Boundary back={() => setPage('')}>
@@ -472,7 +476,7 @@ function Popup() {
     const split = !one && l != null && r != null && Math.abs(l - r) > 10;
     return (
       <div ref={capsule} className="pill on toast" role="status">
-        <Art model={p?.model} prefix="toast" />
+        <div className="toast-art"><Product part="buds" className="toast-buds" model={p?.model} /></div>
         <div className="toast-text"><b>Connected</b><small>{p?.name ?? 'AirPods'}</small></div>
         {split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
       </div>

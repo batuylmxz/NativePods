@@ -3,7 +3,7 @@ use crate::monitor;
 use serde::Serialize;
 use std::{sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
 
-const GITHUB_REPO: &str = "batuylmxz/WinPods";
+const GITHUB_REPO: &str = "batuylmxz/NativePods";
 const AUTO_INTERVAL: u64 = 12 * 60 * 60;
 
 #[derive(Clone, Serialize)]
@@ -31,7 +31,7 @@ fn fetch(current: &str) -> UpdateInfo {
     let mut info = UpdateInfo { status: "error", current_version: current.into(), latest_version: None, release_url: None, published_at: None };
     let response = ureq::get(&format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest"))
         .timeout(Duration::from_secs(7))
-        .set("User-Agent", &format!("WinPods/{current}"))
+        .set("User-Agent", &format!("NativePods/{current}"))
         .set("Accept", "application/vnd.github+json")
         .call();
     let body = match response {

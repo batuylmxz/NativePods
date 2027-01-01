@@ -13,14 +13,14 @@ pub fn packet(direction: &str, bytes: &[u8]) {
     log.push_back(format!("{ms} {direction} {}", hex.join(" ")));
 }
 
-/// %APPDATA%\WinPods\winpods.log, rotated at about 1 MB.
+/// %APPDATA%\NativePods\nativepods.log, rotated at about 1 MB.
 fn append(line: &str) {
     use std::io::Write;
     let Some(base) = std::env::var_os("APPDATA") else { return };
-    let dir = std::path::PathBuf::from(base).join("WinPods");
-    let path = dir.join("winpods.log");
+    let dir = std::path::PathBuf::from(base).join("NativePods");
+    let path = dir.join("nativepods.log");
     let _ = std::fs::create_dir_all(&dir);
-    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1_000_000) { let _ = std::fs::rename(&path, dir.join("winpods.old.log")); }
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1_000_000) { let _ = std::fs::rename(&path, dir.join("nativepods.old.log")); }
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) { let _ = writeln!(file, "{line}"); }
 }
 

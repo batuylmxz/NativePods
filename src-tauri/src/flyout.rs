@@ -16,7 +16,7 @@ pub fn toggle(app: &AppHandle, at: PhysicalPosition<f64>) {
     let app = app.clone();
     thread::spawn(move || {
         let builder = WebviewWindowBuilder::new(&app, "flyout", WebviewUrl::default())
-            .title("WinPods").inner_size(SIZE.0, SIZE.1).decorations(false).resizable(false)
+            .title("NativePods").inner_size(SIZE.0, SIZE.1).decorations(false).resizable(false)
             .always_on_top(true).skip_taskbar(true).visible(false).transparent(true).shadow(false);
         let Ok(window) = builder.build() else { return };
         crate::dwm::strip(&window);

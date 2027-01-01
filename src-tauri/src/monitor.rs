@@ -2,13 +2,13 @@
 use crate::{audio, hud, Transport};
 use std::{path::PathBuf, sync::{atomic::Ordering, Mutex}, thread, time::{Duration, Instant}};
 use tauri::{AppHandle, Manager};
-use winpods_core::{config::{self, Config}, sync::Origin, Mode};
+use nativepods_core::{config::{self, Config}, sync::Origin, Mode};
 
 static CONFIG: Mutex<Option<Config>> = Mutex::new(None);
 
 fn path() -> PathBuf {
     // Same folder the uninstaller offers to delete.
-    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("io.github.winpods").join("config.json")
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("io.github.nativepods").join("config.json")
 }
 
 pub fn update(change: impl FnOnce(&mut Config)) -> Config {
@@ -32,6 +32,7 @@ pub fn set_option(name: String, value: u8) {
         "popup_enabled" => c.popup_enabled = value != 0,
         "onboarding_completed" => c.onboarding_completed = value != 0,
         "popup_compact" => c.popup_compact = value != 0,
+        "solid" => c.solid = value != 0,
         "hud_position" => c.hud_position = value.min(2),
         "low_toast" => c.low_toast = value.min(50),
         _ => {}

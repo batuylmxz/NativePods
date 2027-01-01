@@ -4,7 +4,7 @@ use crate::{audio, device, fix, pairing, Transport};
 use std::{ptr::null_mut, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Mutex, OnceLock}, thread, time::{Duration, Instant}};
 use tauri::{AppHandle, Emitter, Manager};
 use windows_sys::{core::GUID, Win32::{Devices::Bluetooth::*, Foundation::{CloseHandle, HANDLE}, System::IO::DeviceIoControl}};
-use winpods_core::Command;
+use nativepods_core::Command;
 
 /// From bthioctl.h. Input is the 8 byte Bluetooth address.
 const IOCTL_BTH_DISCONNECT_DEVICE: u32 = 0x0041_000C;
@@ -179,7 +179,7 @@ fn handoff() {
     if let Some(app) = APP.get() { let _ = app.state::<Transport>().lock().unwrap().apply(Command::Handoff); }
 }
 
-/// If the AirPods audio device comes back from outside WinPods, the manual hold ends.
+/// If the AirPods audio device comes back from outside NativePods, the manual hold ends.
 pub fn start(app: AppHandle) {
     let _ = APP.set(app);
     if audio::demo() { return; }

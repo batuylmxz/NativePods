@@ -1,6 +1,6 @@
 # Asset Manifest
 
-Location: `%APPDATA%\WinPods\assets\models\<model_id>\`. Never committed to the repository.
+Location: `%APPDATA%\NativePods\assets\models\<model_id>\`. Never committed to the repository.
 
 | Slot | Format | Size | Required |
 |---|---|---|---|

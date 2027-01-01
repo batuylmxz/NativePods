@@ -1,6 +1,6 @@
 //! Volume, default device switching and microphone guard (Windows Core Audio).
 use std::{sync::{atomic::AtomicBool, Mutex}, thread, time::{Duration, Instant}};
-use winpods_core::sync::{Guard, Origin};
+use nativepods_core::sync::{Guard, Origin};
 use windows::core::{interface, IUnknown, IUnknown_Vtbl, Result, GUID, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::{Devices::FunctionDiscovery::PKEY_Device_FriendlyName, Media::Audio::{Endpoints::IAudioEndpointVolume, *}, System::Com::*};
 

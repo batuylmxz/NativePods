@@ -1,6 +1,6 @@
 //! Case-lid popup from Apple's BLE proximity advertisement.
 use crate::Transport;
-use winpods_core::catalog::{Model, MODELS, UNKNOWN};
+use nativepods_core::catalog::{Model, MODELS, UNKNOWN};
 use std::{sync::{atomic::{AtomicU64, Ordering::SeqCst}, Mutex}, thread, time::{Duration, Instant}};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use windows::{Devices::Bluetooth::Advertisement::*, Foundation::TypedEventHandler, Storage::Streams::DataReader};
@@ -29,7 +29,7 @@ pub fn open_popup(app: &AppHandle, popup: Popup) {
             Some(window) => window,
             None => {
                 let builder = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
-                    .title("WinPods").inner_size(310.0, 318.0).decorations(false).resizable(false)
+                    .title("NativePods").inner_size(310.0, 318.0).decorations(false).resizable(false)
                     .always_on_top(true).skip_taskbar(true).focused(false).transparent(true).shadow(false);
                 let Ok(window) = builder.build() else { return };
                 crate::dwm::strip(&window);
@@ -74,7 +74,7 @@ fn decode(d: &[u8], model: u16) -> Option<(u8, Popup)> {
 /// Shows the "Connected" popup once, at the moment the AirPods connect.
 fn announce(app: AppHandle) {
     thread::spawn(move || {
-        let mut latch = winpods_core::sync::ConnectLatch::new();
+        let mut latch = nativepods_core::sync::ConnectLatch::new();
         let mut pending: Option<Instant> = None;
         loop {
             thread::sleep(Duration::from_millis(500));

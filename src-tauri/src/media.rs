@@ -1,6 +1,6 @@
 use crate::audio;
 use std::{sync::atomic::Ordering, thread, time::{Duration, Instant}};
-use winpods_core::sync::Origin;
+use nativepods_core::sync::Origin;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager,

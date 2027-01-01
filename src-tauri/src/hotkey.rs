@@ -2,7 +2,7 @@
 use crate::Transport;
 use std::thread;
 use tauri::{AppHandle, Manager};
-use winpods_core::{Command, Mode};
+use nativepods_core::{Command, Mode};
 use windows_sys::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY}};
 
 pub fn start(app: AppHandle) {

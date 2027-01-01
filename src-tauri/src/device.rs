@@ -2,8 +2,8 @@
 use crate::{h2::{self, H2}, media::EarMedia};
 use std::sync::{atomic::Ordering, mpsc, OnceLock};
 use std::time::Instant;
-use winpods_core::sync::{Guard, Origin};
-use winpods_core::{catalog::MODELS, catalog::Model, catalog::UNKNOWN, diag, protocol::*, Bud, Mode, AapTransport, Command, DeviceState};
+use nativepods_core::sync::{Guard, Origin};
+use nativepods_core::{catalog::MODELS, catalog::Model, catalog::UNKNOWN, diag, protocol::*, Bud, Mode, AapTransport, Command, DeviceState};
 use std::{ptr::{null, null_mut}, sync::{Arc, Mutex}, thread, time::Duration};
 use windows_sys::{core::GUID, Win32::{Devices::DeviceAndDriverInstallation::*, Foundation::*, Storage::FileSystem::*, System::{Threading::CreateEventW, IO::*}}};
 
@@ -276,12 +276,12 @@ pub fn driver_present() -> bool { !paths().is_empty() }
 #[tauri::command]
 pub fn diagnostics() -> String { diag::report() }
 
-/// Opens the official instructions. WinPods never installs or changes drivers itself.
+/// Opens the official instructions. NativePods never installs or changes drivers itself.
 #[tauri::command]
 pub fn open_driver_setup() { let _ = std::process::Command::new("explorer").arg(SETUP_URL).spawn(); }
 
 #[tauri::command]
 pub fn open_log() {
-    let path = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("WinPods").join("winpods.log");
+    let path = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("NativePods").join("nativepods.log");
     let _ = std::process::Command::new("notepad").arg(path).spawn();
 }

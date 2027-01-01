@@ -1,5 +1,5 @@
 use crate::Transport;
-use winpods_core::{Command, DeviceState, Mode};
+use nativepods_core::{Command, DeviceState, Mode};
 use std::{sync::Mutex, thread, time::Duration};
 use tauri::{image::Image, menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem}, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}, AppHandle, Manager, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
@@ -128,7 +128,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     for (id, label, mode) in MODES {
         modes.push((CheckMenuItem::with_id(app, id, label, false, false, None::<&str>)?, mode));
     }
-    let open = MenuItem::with_id(app, "open", "Open WinPods", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open NativePods", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let startup = CheckMenuItem::with_id(app, "startup", "Launch at startup", true, app.autolaunch().is_enabled().unwrap_or(false), None::<&str>)?;
     let test = MenuItem::with_id(app, "testpopup", "Test lid popup", true, None::<&str>)?;
@@ -139,7 +139,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&battery, &status, &a, &modes[0].0, &modes[1].0, &modes[2].0, &modes[3].0, &b, &link, &latency, &fix, &startup, &test, &open, &quit])?;
     let tray = TrayIconBuilder::new()
         .icon(glyph(light_taskbar(), None, false, false))
-        .tooltip("WinPods")
+        .tooltip("NativePods")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| match event {
@@ -198,7 +198,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             let lowest = [s.left.battery, s.right.battery].into_iter().flatten().min();
             if let Some(v) = lowest {
                 if v <= crate::monitor::get_config().low_toast && !warned && !s.mock {
-                    let _ = app.notification().builder().title("WinPods").body(format!("AirPods battery low: {v}%")).show();
+                    let _ = app.notification().builder().title("NativePods").body(format!("AirPods battery low: {v}%")).show();
                     warned = true;
                 } else if v > crate::monitor::get_config().low_toast + 5 {
                     warned = false;

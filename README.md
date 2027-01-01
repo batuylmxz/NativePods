@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" alt="WinPods Logo" width="220" height="220" />
+<img src="src-tauri/icons/icon.png" alt="NativePods Logo" width="220" height="220" />
 
-<h1>WinPods</h1>
+<h1>NativePods</h1>
 
-<p> <strong>Your Airpods right at home on Windows. </strong> </p>
+<p> <strong>The authentic iOS & macOS AirPods experience, built natively for Windows.</strong> </p>
 
-<img width="2560" height="1440" alt="winpods-thumbnail" src="https://github.com/user-attachments/assets/45bf28de-8efa-4ba4-a821-1ba513cfbaf9" />
+<img width="2560" height="1440" alt="nativepods-thumbnail" src="https://github.com/user-attachments/assets/45bf28de-8efa-4ba4-a821-1ba513cfbaf9" />
 
 
 <p> <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" /> <img src="https://img.shields.io/badge/Core-Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Core: Rust" /> <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Framework: Tauri v2" /> <img src="https://img.shields.io/badge/Driver-MagicAAP-1C1C1E?style=flat-square&logo=apple&logoColor=white" alt="Driver: MagicAAP" /> </p>
@@ -20,15 +20,15 @@
 
 ## ✨ Overview
 
-**WinPods** brings the crisp, effortless Apple AirPods experience directly to Windows 11. Powered by a lightweight **Rust** backend and the **MagicAAP** driver, it pairs a faithful iOS/macOS-inspired interface with real everyday conveniences—from lid-open proximity popups listening mode HUD animation and 1% battery readings to ear detection and one-click audio recovery.
+**NativePods** brings the crisp, effortless Apple AirPods experience directly to Windows 11. Powered by a lightweight **Rust** backend and the **MagicAAP** driver, it pairs a faithful iOS/macOS-inspired interface with real everyday conveniences—from lid-open proximity popups listening mode HUD animation and 1% battery readings to ear detection and one-click audio recovery.
 
 Built and tested with **AirPods Pro 2** as the primary target, and designed with a data-driven capability catalog to support other AirPods models seamlessly.
 
 ---
 
-## ⚡ Why WinPods?
+## ⚡ Why NativePods?
 
-| Feature | Default Windows Bluetooth | WinPods |
+| Feature | Default Windows Bluetooth | NativePods |
 | --- | :---: | :---: |
 | Exact L / R / Case 1% Battery | ❌ | ✅ |
 | ANC / Transparency / Adaptive Switching | ❌ | ✅ |
@@ -44,7 +44,7 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
   Glanceable, non-activating feedback built for Windows 11—switch modes or reconnect without ever losing focus from games, video, or typing.
 <div align="center">
   
- <img width="840" height="441" alt="winpods" src="https://github.com/user-attachments/assets/a97a0c7f-ee6f-4588-b01c-23e9c18208d1" />
+ <img width="840" height="441" alt="nativepods" src="https://github.com/user-attachments/assets/a97a0c7f-ee6f-4588-b01c-23e9c18208d1" />
 
 
 </div>
@@ -109,11 +109,11 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 
 ## 📦 Download & Install
 
-1. Go to the **[Releases](https://github.com/batuylmxz/WinPods/releases)** page.
+1. Go to the **[Releases](https://github.com/batuylmxz/NativePods/releases)** page.
 2. Under the latest release, download one of the following:
    * **Installer (`setup.exe`)** — Per-user NSIS setup installer. No admin prompt required; includes Start Menu & Desktop shortcuts and clean upgrade/uninstall support.
-   * **Portable (`winpods.exe`)** — Standalone executable (no installation needed).
-3. Run the installer and launch **WinPods**.
+   * **Portable (`nativepods.exe`)** — Standalone executable (no installation needed).
+3. Run the installer and launch **NativePods**.
 
 > **Windows SmartScreen Note:** Because builds are unsigned, Windows may display *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to continue.
 
@@ -121,10 +121,10 @@ Built and tested with **AirPods Pro 2** as the primary target, and designed with
 
 ## 🔌 MagicAAP Driver Setup
 
-WinPods communicates with your AirPods using the **MagicAAP** Windows driver to unlock hardware-level features (Listening Modes, 1% battery readings, ear detection, and device controls).
+NativePods communicates with your AirPods using the **MagicAAP** Windows driver to unlock hardware-level features (Listening Modes, 1% battery readings, ear detection, and device controls).
 
-* **Already installed?** Close any other AirPods companion apps (e.g., MagicPods) so they don't hold exclusive access to the driver, then connect your AirPods and open WinPods.
-* **Not installed yet?** WinPods keeps its own installer per-user and will alert you in **About & Diagnostics** if the driver is missing or busy (`MagicAAP in use by another app`).
+* **Already installed?** Close any other AirPods companion apps (e.g., MagicPods) so they don't hold exclusive access to the driver, then connect your AirPods and open NativePods.
+* **Not installed yet?** NativePods keeps its own installer per-user and will alert you in **About & Diagnostics** if the driver is missing or busy (`MagicAAP in use by another app`).
 * **Diagnostics:** Open **About & Diagnostics** inside the app to inspect driver health, candidate device paths, and the capped raw RX/TX hex packet log (with one-click copy for troubleshooting).
 
 ---
@@ -133,10 +133,10 @@ WinPods communicates with your AirPods using the **MagicAAP** Windows driver to 
 
 Want to explore the UI, test the lid-open popup, or check animations without AirPods connected?
 
-Launch WinPods with the `--demo` flag:
+Launch NativePods with the `--demo` flag:
 
 ```powershell
-.\winpods.exe --demo
+.\nativepods.exe --demo
 ```
 
 Demo Mode is **fully isolated**—it will not alter your real Windows volume or send real low-battery toast notifications.
@@ -145,7 +145,7 @@ Demo Mode is **fully isolated**—it will not alter your real Windows volume or 
 
 ## 🛠️ Building from Source
 
-WinPods uses **Node.js 22**, **Rust (stable)**, and **Tauri v2**.
+NativePods uses **Node.js 22**, **Rust (stable)**, and **Tauri v2**.
 
 ```bash
 # 1. Install frontend dependencies
@@ -165,7 +165,7 @@ npm run tauri build
 Build outputs:
 
 * Installer: `src-tauri/target/release/bundle/nsis/*.exe`
-* Portable: `src-tauri/target/release/winpods.exe`
+* Portable: `src-tauri/target/release/nativepods.exe`
 
 ---
 
@@ -173,7 +173,7 @@ Build outputs:
 
 | Issue | What to try |
 | :--- | :--- |
-| **`MagicAAP in use by another app`** | Close MagicPods or any other AirPods utility running in the system tray, then restart WinPods. |
+| **`MagicAAP in use by another app`** | Close MagicPods or any other AirPods utility running in the system tray, then restart NativePods. |
 | **Connected, but no sound / muffled mono audio** | Use the one-click **`Fix Audio`** button from the system tray menu or **Audio & Routing**. |
 | **Lid-open popup doesn't appear** | Verify Bluetooth is enabled, make sure your AirPods are trusted, and check that you aren't in a fullscreen game/video with suppression active. |
 | **Unexpected battery or mode values** | Open **About & Diagnostics** and copy the raw packet hex log to inspect the live packets from your AirPods model. |
@@ -182,4 +182,4 @@ Build outputs:
 
 ## 📝 Disclaimer
 
-WinPods is an independent, unofficial open-source companion app for Windows. It is not affiliated with, endorsed by, or sponsored by Apple Inc. *AirPods*, *AirPods Pro*, *iOS*, and *macOS* are trademarks of Apple Inc.
+NativePods is an independent, unofficial open-source companion app for Windows. It is not affiliated with, endorsed by, or sponsored by Apple Inc. *AirPods*, *AirPods Pro*, *iOS*, and *macOS* are trademarks of Apple Inc.

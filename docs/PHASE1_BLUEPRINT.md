@@ -1,6 +1,6 @@
-# WinPods: Phase 1 Blueprint (2026-12-29)
+# NativePods: Phase 1 Blueprint (2026-12-29)
 
-Working name **WinPods** (alternatives: PodDeck, Earshot). No trademark search done yet.
+Working name **NativePods** (alternatives: PodDeck, Earshot). No trademark search done yet.
 
 ## 1. Findings
 
@@ -13,9 +13,9 @@ Working name **WinPods** (alternatives: PodDeck, Earshot). No trademark search d
 | [aap-head-tracker](https://github.com/FIocker/aap-head-tracker) | Interface GUIDs, small C# client | GPL-3.0 |
 | [MagicPodsCore](https://github.com/steam3d/MagicPodsCore) | Cross-check (Linux) | GPL-3.0 |
 
-**License decision:** WinPods ships as GPL-3.0, so protocol code can be ported with attribution.
+**License decision:** NativePods ships as GPL-3.0, so protocol code can be ported with attribution.
 
-**Driver signing (main risk).** The official build is unsigned and needs Test Mode (Secure Boot off). The community-signed build only works on Windows versions before the April 2026 update. Test Mode weakens security and can block anti-cheat games. WinPods never changes these settings itself.
+**Driver signing (main risk).** The official build is unsigned and needs Test Mode (Secure Boot off). The community-signed build only works on Windows versions before the April 2026 update. Test Mode weakens security and can block anti-cheat games. NativePods never changes these settings itself.
 
 ## 2. Verified protocol anchors
 

@@ -62,7 +62,7 @@ fn open(app: &AppHandle, auto: bool) {
             return;
         }
         let builder = WebviewWindowBuilder::new(&app, "pair", WebviewUrl::default())
-            .title("WinPods").inner_size(340.0, 380.0).center().decorations(false).resizable(false)
+            .title("NativePods").inner_size(340.0, 380.0).center().decorations(false).resizable(false)
             .always_on_top(true).skip_taskbar(true).focused(!auto).transparent(true).shadow(false);
         if let Ok(window) = builder.build() { crate::dwm::strip(&window); }
     });

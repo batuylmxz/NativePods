@@ -131,7 +131,8 @@ header { padding-right: 14px; }
 
 /* Compact connected capsule, sized like the mode HUD */
 .pill.toast { height: 60px; gap: 8px; padding: 0 14px; text-align: left; }
-.toast .product { height: 40px; max-width: 36px; }
+.toast-art { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.toast .product { width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: center; }
 .toast .shape { width: 36px; height: 36px; border-radius: 10px; }
 .toast-text { display: flex; flex-direction: column; min-width: 0; max-width: 150px; line-height: 1.3; }
 .pill.toast { max-width: 336px; } .toast > :not(.toast-text) { flex: none; }
