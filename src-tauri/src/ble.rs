@@ -99,7 +99,7 @@ fn run(app: AppHandle) -> windows::core::Result<()> {
             }
             let model = app.state::<Transport>().lock().unwrap().state().model;
             if let Some((lid, mut popup)) = decode(&bytes, model.ble_id) {
-                if last != Some(lid) && crate::monitor::get_config().popup_enabled {
+                if last != Some(lid) && !crate::link::manual_disconnect() && crate::monitor::get_config().popup_enabled {
                     last = Some(lid);
                     popup.name = model.name.into();
                     app.state::<Transport>().lock().unwrap().ble_battery(popup.left, popup.right, popup.case_level);

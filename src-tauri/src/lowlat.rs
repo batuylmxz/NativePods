@@ -40,7 +40,7 @@ pub fn start() {
             tick = tick.wrapping_add(1);
             // Re-evaluate once a second; this thread alone owns the stream.
             if tick % 20 == 0 {
-                let wanted = monitor::get_config().low_latency && !audio::demo() && !fix::busy();
+                let wanted = monitor::get_config().low_latency && !audio::demo() && !fix::busy() && !crate::link::manual_disconnect();
                 let target = if wanted { audio::airpods_output() } else { None };
                 match (&stream, target) {
                     (None, Some(id)) => stream = open(&id).ok(),

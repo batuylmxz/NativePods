@@ -3,9 +3,9 @@ use crate::{audio, device};
 use std::{sync::atomic::{AtomicBool, Ordering}, thread, time::Duration};
 use windows_sys::{core::GUID, Win32::Devices::Bluetooth::*};
 
-static BUSY: AtomicBool = AtomicBool::new(false);
+pub(crate) static BUSY: AtomicBool = AtomicBool::new(false);
 pub fn busy() -> bool { BUSY.load(Ordering::SeqCst) }
-fn set_services(states: &[(u32, u64)], include_paired: bool) {
+pub(crate) fn set_services(states: &[(u32, u64)], include_paired: bool) {
     unsafe {
         let mut search: BLUETOOTH_DEVICE_SEARCH_PARAMS = std::mem::zeroed();
         search.dwSize = std::mem::size_of::<BLUETOOTH_DEVICE_SEARCH_PARAMS>() as u32;
@@ -40,6 +40,7 @@ fn set_services(states: &[(u32, u64)], include_paired: bool) {
 #[tauri::command]
 pub fn fix_audio() {
     if audio::demo() || BUSY.swap(true, Ordering::SeqCst) { return; }
+    crate::link::resume();
     thread::spawn(|| {
         set_services(&[(0, 1500), (1, 500)], false);
         // The endpoint needs a few seconds to come back.
@@ -52,13 +53,8 @@ pub fn fix_audio() {
     });
 }
 
-/// Connect (also "Switch Here") or disconnect by toggling the Bluetooth audio services.
+/// Connect (also "Switch Here") or disconnect. See `link.rs`.
 #[tauri::command]
 pub fn set_link(connect: bool) {
-    if audio::demo() || BUSY.swap(true, Ordering::SeqCst) { return; }
-    thread::spawn(move || {
-        let states: &[(u32, u64)] = if connect { &[(0, 1000), (1, 500)] } else { &[(0, 0)] };
-        set_services(states, true);
-        BUSY.store(false, Ordering::SeqCst);
-    });
+    if connect { crate::link::connect() } else { crate::link::disconnect() }
 }

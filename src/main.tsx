@@ -2,6 +2,7 @@ import { Component, ReactNode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import appIcon from '../src-tauri/icons/icon.png';
 import './tokens.css';
@@ -10,6 +11,7 @@ type Mode = 'Unknown' | 'Off' | 'Transparency' | 'Adaptive' | 'NoiseCancellation
 type State = { model: { id: string; name: string; anc: boolean; adaptive: boolean }; connected: boolean; left: { battery: number | null; inEar: boolean }; right: { battery: number | null; inEar: boolean }; charging: boolean[]; inCase: boolean[]; caseBattery: number | null; mode: Mode; conversation: boolean; mock: boolean; status: string; controls: Record<string, number> };
 type Dev = { id: string; name: string; active: boolean };
 type Audio = { volume: number; outputs: Dev[]; inputs: Dev[] };
+type Link = { action: 'disconnect' | 'connect' | 'none'; busy: boolean; error: string | null };
 
 const call = <T,>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args).catch(e => { console.error(cmd, e); return undefined; });
 const send = (type: string, value?: unknown) => call('send', { command: { type, value } });
@@ -24,17 +26,20 @@ const Icon = ({ mode }: { mode: string }) => (
 function useDevice() {
   const [s, setS] = useState<State>();
   const [audio, setAudio] = useState<Audio>();
+  const [link, setLink] = useState<Link>();
   useEffect(() => {
     let live = true;
     const tick = () => {
       call<State>('get_state').then(v => live && v && setS(v));
       call<Audio>('audio_state').then(v => live && v && setAudio(v));
+      call<Link>('link_status').then(v => live && v && setLink(v));
     };
     tick();
     const t = setInterval(tick, 700);
-    return () => { live = false; clearInterval(t); };
+    const unlisten = listen('link', tick);
+    return () => { live = false; clearInterval(t); unlisten.then(f => f()); };
   }, []);
-  return { s, audio, setAudio };
+  return { s, audio, setAudio, link };
 }
 
 const art: Record<string, string> = { 'AirPods 1': 'airpods_1', 'AirPods 2': 'airpods_2', 'AirPods 3': 'airpods_3', 'AirPods 4': 'airpods_4', 'AirPods 4 (ANC)': 'airpods_4_anc', 'AirPods Pro': 'airpods_pro_1', 'AirPods Pro 3': 'airpods_pro_3' };
@@ -50,6 +55,7 @@ function Picture({ src, file }: { src: string; file: string }) {
 }
 
 const Glyph = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="glyph"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const power = 'M12 4v8M7.5 6.5a7.5 7.5 0 109 0';
 const buds = 'M8 4a3 3 0 100 6 3 3 0 000-6zm1 6v10M16 4a3 3 0 100 6 3 3 0 000-6zm-1 6v10';
 const box = 'M5 9a4 4 0 014-4h6a4 4 0 014 4v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM5 10h14M12 14v.1';
 const navIcons: Record<string, string> = {
@@ -128,6 +134,16 @@ const Ring = ({ value, label, icon }: { value: number | null | undefined; label?
   </div>
 );
 
+function LinkButton({ link }: { link?: Link }) {
+  if (!link || link.action === 'none') return null;
+  const cut = link.action === 'disconnect';
+  return (
+    <button className={cut ? 'linkbtn cut' : 'linkbtn'} disabled={link.busy} aria-busy={link.busy} onClick={() => cut ? call('disconnect') : call('set_link', { connect: true })}>
+      <Glyph d={power} />{cut ? 'Disconnect' : 'Connect'}
+    </button>
+  );
+}
+
 function Modes({ s, compact }: { s?: State; compact?: boolean }) {
   const unknown = !s || s.model.id === 'unknown';
   const list = [...(localStorage.getItem('showOff') === '1' ? ['Off'] : []), 'Transparency', ...(unknown || s.model.adaptive ? ['Adaptive'] : []), 'NoiseCancellation'];
@@ -147,7 +163,66 @@ const Row = ({ label, note, children, onClick, icon }: { icon?: string; label: s
 const Switch = ({ on, off, set }: { on: boolean; off?: boolean; set: (v: boolean) => void }) => <button role="switch" aria-checked={on} disabled={off} className="switch" onClick={() => set(!on)} />;
 const Card = ({ children }: { children: ReactNode }) => <div className="card">{children}</div>;
 
-function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
+type UpdateInfo = { status: 'up_to_date' | 'update_available' | 'no_releases' | 'rate_limited' | 'offline' | 'error'; current_version: string; latest_version: string | null; release_url: string | null; published_at: string | null };
+
+const download = (info: UpdateInfo) => info.release_url && call('open_release', { url: info.release_url });
+
+/** Lives in the main window only, so the banner and App Settings share one answer. */
+function useUpdate() {
+  const [info, setInfo] = useState<UpdateInfo>();
+  const [result, setResult] = useState<UpdateInfo>();
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const manual = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(async () => {
+      const found = await call<UpdateInfo | null>('check_for_updates', { manual: false });
+      const config = await call<{ dismissed_update_version: string | null }>('get_config');
+      setDismissed(config?.dismissed_update_version ?? null);
+      // A manual check made in the meantime is newer than this one.
+      if (found && !manual.current) setInfo(found);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  const check = async () => {
+    manual.current = true;
+    setChecking(true);
+    const found = await call<UpdateInfo>('check_for_updates', { manual: true });
+    setResult(found ?? { status: 'error', current_version: '', latest_version: null, release_url: null, published_at: null });
+    if (found && ['up_to_date', 'update_available', 'no_releases'].includes(found.status)) setInfo(found);
+    setChecking(false);
+  };
+  const banner = info?.status === 'update_available' && info.latest_version !== dismissed ? info : undefined;
+  const dismiss = () => {
+    if (!banner?.latest_version) return;
+    setDismissed(banner.latest_version);
+    call('dismiss_update', { version: banner.latest_version });
+  };
+  return { result, checking, check, banner, dismiss };
+}
+
+function UpdateRow({ update }: { update: ReturnType<typeof useUpdate> }) {
+  const [version, setVersion] = useState('');
+  useEffect(() => { getVersion().then(setVersion); }, []);
+  const { result, checking, check } = update;
+  const text = checking ? 'Checking…' : result && {
+    up_to_date: 'You\u2019re up to date',
+    update_available: `Update available: v${result.latest_version}`,
+    no_releases: 'No releases published yet',
+    rate_limited: 'Rate limit reached — try later',
+    offline: 'Couldn\u2019t reach GitHub',
+    error: 'Update check failed — try later',
+  }[result.status];
+  return (
+    <div className="row" role="status">
+      <span className="grow">WinPods {version && `v${version}`}{text && <small>{text}</small>}</span>
+      {!checking && result?.status === 'update_available' && <button className="pillbtn small" onClick={() => download(result)}>Download</button>}
+      <button className="pillbtn small" disabled={checking} onClick={check}>Check for Updates</button>
+    </div>
+  );
+}
+
+function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Audio; update: ReturnType<typeof useUpdate> }) {
   const [cap, setCap] = useState<{ volume_cap_enabled: boolean; volume_cap: number; [key: string]: number | boolean }>();
   const [guard, setGuard] = useState(localStorage.getItem('micGuard') ?? '');
   const [gestures, setGestures] = useState(localStorage.getItem('gestures') === '1');
@@ -194,7 +269,7 @@ function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
   }
   if (page === 'Accessibility') return <Card>{toggle('Noise Cancellation with One AirPod', 0x1b)}{slide('Tone Volume', 0x1f)}{choice('Press Speed', 0x17, ['Default', 'Slower', 'Slowest'])}{choice('Hold Duration', 0x18, ['Default', 'Slower', 'Slowest'])}{choice('Swipe Duration', 0x23, ['Default', 'Longer', 'Longest'])}</Card>;
   if (page === 'Battery') return <><div className="hero"><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></div><Card>{['Left', 'Right', 'Case'].map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
-  return <Card>
+  return <><Card>
     <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
     {pick('Connected Popup Style', 'popup_compact', [[1, 'Compact'], [0, 'Large']])}
     {flag('Lid-Open Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
@@ -204,7 +279,7 @@ function Page({ page, s, audio }: { page: string; s?: State; audio?: Audio }) {
     <Row label="Driver" note="Opens official instructions; installing needs Administrator."><button onClick={() => call('open_driver_setup')}>Install MagicAAP Driver</button></Row>
     <Row label="Model"><em>{s && s.model.id !== 'unknown' ? s.model.name : 'Not detected'}</em></Row>
     <Row label="Diagnostics" note={s?.status}><button onClick={() => call('open_log')}>Open Log File</button><button onClick={() => call<string>('diagnostics').then(t => navigator.clipboard.writeText(t ?? ''))}>Copy Report</button></Row>
-  </Card>;
+  </Card><Card><UpdateRow update={update} /></Card></>;
 }
 
 class Boundary extends Component<{ back: () => void; children: ReactNode }, { error?: string }> {
@@ -264,7 +339,7 @@ function Onboarding({ paired, done }: { paired: boolean; done: () => void }) {
 }
 
 function Main() {
-  const { s, audio, setAudio } = useDevice();
+  const { s, audio, setAudio, link } = useDevice();
   const [page, setPage] = useState('');
   const [onboarding, setOnboarding] = useState<boolean>();
   const finish = () => { setOnboarding(false); call('set_option', { name: 'onboarding_completed', value: 1 }); };
@@ -278,18 +353,20 @@ function Main() {
   const l = s?.left.battery, r = s?.right.battery;
   const split = l != null && r != null && Math.abs(l - r) > 10;
   const surface = useSquircle(32);
+  const update = useUpdate();
+  const banner = onboarding === false ? update.banner : undefined;
   return (
     <div ref={surface} className="window">
-      <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
+      <header data-tauri-drag-region><Glyph d={buds} /><span data-tauri-drag-region>WinPods</span>{banner && <div className="update-strip" role="status"><i /><span className="grow">v{banner.latest_version} available</span><button className="pillbtn small" onClick={() => download(banner)}>Download</button><button className="update-close" aria-label="Dismiss update" onClick={update.dismiss}>×</button></div>}{[['minimize', '—'], ['maximize', '□'], ['close', '×']].map(([a, t]) => <button key={a} onClick={() => call('window_action', { action: a })}>{t}</button>)}</header>
       {onboarding ? <Onboarding paired={!!s?.connected} done={finish} /> : onboarding === false && <><nav><button className="round" disabled={!page} onClick={() => setPage('')}>‹</button><b>{page}</b><button className="round" title="App Settings" onClick={() => setPage('App Settings')}>⚙︎</button></nav>
       <main key={page}>
         <Boundary back={() => setPage('')}>
-          {page ? <Page page={page} s={s} audio={audio} /> : <>
+          {page ? <Page page={page} s={s} audio={audio} update={update} /> : <>
             <div className="hero">
               <Product part="buds" className="buds-pair" model={name} />{split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
               <hr /><Product part="case" className="case-closed" model={name} /><Ring value={s?.caseBattery} />
             </div>
-            <Card><Row label="Name"><em>{name}</em></Row></Card>
+            <Card><Row label="Name"><em>{name}</em></Row>{link && link.action !== 'none' && <div className="row"><span className={link.error ? 'grow linkerror' : 'grow'} role="status">{link.error ?? 'Connection'}</span><LinkButton link={link} /></div>}</Card>
             <div className="card block"><h2>Listening Mode</h2><Modes s={s} /></div>
             <div className="card inline"><h2>Volume</h2><Volume audio={audio} setAudio={setAudio} /></div>
             <Card>{['Audio & Routing', 'Controls & Gestures', 'Accessibility', 'Battery'].map(p => <Row key={p} label={p} icon={navIcons[p]} onClick={() => setPage(p)}><em>›</em></Row>)}</Card>
@@ -302,13 +379,16 @@ function Main() {
 }
 
 function Flyout() {
-  const { s } = useDevice();
+  const { s, link } = useDevice();
   const surface = useSquircle(28);
   return (
     <div ref={surface} className="flyout">
       <div className="quick"><button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
       <hr /><Modes s={s} compact /></div>
-      <button className="pillbtn small" onClick={() => call('open_pairing')}>Find AirPods</button>
+      <div className="actions">
+        {link?.error ? <span className="linkerror" role="status">{link.error}</span> : <button className="pillbtn small" onClick={() => call('open_pairing')}>Find AirPods</button>}
+        <LinkButton link={link} />
+      </div>
     </div>
   );
 }

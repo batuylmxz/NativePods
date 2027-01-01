@@ -44,7 +44,10 @@ pub fn watch() {
         // A failed query keeps the last answer.
         if let Ok(list) = paired_airpods() {
             PAIRED.store(!list.is_empty(), SeqCst);
-            *KNOWN.lock().unwrap() = list;
+            let mut known = KNOWN.lock().unwrap();
+            // A fresh pairing made anywhere ends a manual disconnect.
+            if list.iter().any(|d| !known.iter().any(|k| k.id == d.id)) { crate::link::resume(); }
+            *known = list;
         }
         thread::sleep(Duration::from_secs(2));
     });

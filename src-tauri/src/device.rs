@@ -62,6 +62,14 @@ fn write(handle: HANDLE, packet: &[u8]) -> bool {
 type Job = (Vec<u8>, mpsc::Sender<bool>);
 static QUEUE: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
 static MODE: Mutex<Guard> = Mutex::new(Guard::new());
+static SHARED: OnceLock<Arc<Mutex<Option<HANDLE>>>> = OnceLock::new();
+
+/// Aborts the pending MagicAAP read, so the reader thread closes the session.
+pub fn release() {
+    let Some(shared) = SHARED.get() else { return };
+    // The reader clears the slot under this lock before it closes the handle.
+    if let Some(handle) = *shared.lock().unwrap() { unsafe { CancelIoEx(handle, null()) }; }
+}
 
 /// Every AAP write goes through one queue and one writer thread.
 fn send_packet(packet: &[u8]) -> bool {
@@ -104,6 +112,7 @@ impl Device {
         let state = Arc::new(Mutex::new(initial));
         let handle = Arc::new(Mutex::new(None));
         let (s, h) = (state.clone(), handle.clone());
+        let _ = SHARED.set(handle.clone());
         writer(handle);
         thread::spawn(move || run(s, h));
         Device { state }
@@ -132,6 +141,11 @@ fn disconnected(s: &mut DeviceState, why: &str) {
 fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {
     let mut media = EarMedia::default();
     loop {
+        if crate::link::manual_disconnect() {
+            disconnected(&mut state.lock().unwrap(), "Disconnected");
+            thread::sleep(Duration::from_millis(500));
+            continue;
+        }
         let mut why = String::from("AirPods or MagicAAP driver not found");
         let mut candidates = paths();
         let name = |p: &[u16]| String::from_utf16_lossy(p).trim_end_matches('\0').to_lowercase();
@@ -165,7 +179,7 @@ fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {
                 let mut extras = H2::default();
                 let mut buf = [0u8; 2048];
                 let (mut framer, mut confirmed) = (Framer::default(), false);
-                while let Some(n) = io(handle, buf.as_mut_ptr(), buf.len(), false, if confirmed { u32::MAX } else { 4000 }) {
+                while let Some(n) = (!crate::link::manual_disconnect()).then(|| io(handle, buf.as_mut_ptr(), buf.len(), false, if confirmed { u32::MAX } else { 4000 })).flatten() {
                     if n == 0 { break; }
                     diag::packet("RX", &buf[..n]);
                     for frame in framer.push(&buf[..n]) {
@@ -173,6 +187,8 @@ fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {
                         extras.packet(&frame);
                         let (before, after) = {
                             let mut s = state.lock().unwrap();
+                            // A packet already in flight must not bring "Connected" back.
+                            if crate::link::manual_disconnect() { continue; }
                             if !confirmed {
                                 confirmed = true;
                                 if let Some(model) = model_from_path(&name(&path)) { s.model = model; }
@@ -200,6 +216,7 @@ fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {
             *shared.lock().unwrap() = None;
             unsafe { CloseHandle(handle) };
         }
+        if crate::link::manual_disconnect() { why = "Disconnected".into(); }
         disconnected(&mut state.lock().unwrap(), &why);
         thread::sleep(Duration::from_secs(3));
     }

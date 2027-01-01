@@ -1,6 +1,6 @@
 use crate::Transport;
 use winpods_core::{Command, DeviceState, Mode};
-use std::{thread, time::Duration};
+use std::{sync::Mutex, thread, time::Duration};
 use tauri::{image::Image, menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem}, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}, AppHandle, Manager, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_notification::NotificationExt;
@@ -12,6 +12,13 @@ const MODES: [(&str, &str, Mode); 4] = [
     ("adaptive", "Adaptive", Mode::Adaptive),
     ("anc", "Noise Cancellation", Mode::NoiseCancellation),
 ];
+
+static UPDATER: Mutex<Option<thread::Thread>> = Mutex::new(None);
+
+/// Redraws the tooltip and menu now instead of at the next tick.
+pub fn refresh() {
+    if let Some(t) = UPDATER.lock().unwrap().as_ref() { t.unpark(); }
+}
 
 /// Opens or recreates the window. Runs on its own thread to avoid a Windows deadlock.
 pub fn show(app: &AppHandle) {
@@ -139,7 +146,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => app.exit(0),
             "open" => show(app),
-            "link" => crate::fix::set_link(crate::audio::airpods_output().is_none()),
+            "link" => crate::link::toggle(),
             "latency" => crate::lowlat::set_low_latency(!crate::monitor::get_config().low_latency),
             "fix" => crate::fix::fix_audio(),
             "startup" => {
@@ -167,6 +174,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     let app = app.clone();
     thread::spawn(move || {
+        *UPDATER.lock().unwrap() = Some(thread::current());
         let mut last = None;
         let mut warned = false;
         loop {
@@ -202,7 +210,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             }
             // The case ring only appears once its level is known.
             let _ = case_tray.set_visible(s.case_battery.is_some());
-            thread::sleep(Duration::from_secs(1));
+            thread::park_timeout(Duration::from_secs(1));
         }
     });
     Ok(())

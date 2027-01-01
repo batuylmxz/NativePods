@@ -191,6 +191,11 @@ pub fn link_state() -> Link {
     Link { present, hfp }
 }
 
+/// Any active AirPods playback device, stereo or hands-free.
+pub fn airpods_present() -> bool {
+    list(eRender).is_ok_and(|l| l.iter().any(|d| d.name.to_lowercase().contains("airpods")))
+}
+
 pub fn airpods_output() -> Option<String> {
     list(eRender).ok()?.into_iter()
         .find(|d| { let n = d.name.to_lowercase(); n.contains("airpods") && !n.contains("hands-free") })

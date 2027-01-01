@@ -17,3 +17,5 @@ windows = { version = "0.58", features = ["Foundation", "Foundation_Collections"
 windows-core = { version = "0.58" }
 windows-sys = { version = "0.52", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Registry", "Win32_Devices_Bluetooth", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading"] }
 winpods-core = { path = "../core" }
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["tls"] }

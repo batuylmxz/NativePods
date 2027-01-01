@@ -158,3 +158,19 @@ header { padding-right: 14px; }
 .onboarding .skip { background: none; color: var(--muted); }
 .dots { display: flex; gap: 6px; } .dots i { width: 6px; height: 6px; border-radius: 9px; background: #292929; } .dots i.on { background: #F5F5F7; }
 @media (prefers-reduced-motion: reduce) { .onboarding section { animation: none; } }
+
+/* Connect / Disconnect: a quiet ghost pill that warms to a soft red only under the pointer */
+.linkbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 28px; min-width: 112px; padding: 0 12px; border-radius: 9999px; background: transparent; border: 1px solid rgba(255,255,255,.12); box-shadow: var(--shine); font-size: 12px; font-weight: 600; color: var(--text); transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), opacity .2s; }
+.linkbtn .glyph { width: 14px; height: 14px; }
+.linkbtn:hover:not(:disabled) { background: var(--fill); border-color: rgba(255,255,255,.2); }
+.linkbtn.cut:hover:not(:disabled), .linkbtn.cut:active:not(:disabled) { background: rgba(255,69,58,.12); border-color: rgba(255,69,58,.24); color: #ffc2bd; }
+.linkbtn:focus-visible { outline: 2px solid rgba(255,255,255,.5); outline-offset: 2px; }
+.linkbtn:disabled { opacity: .45; cursor: default; }
+.linkerror { color: #ffb4ae; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actions { display: flex; align-items: center; justify-content: center; gap: 8px; height: 28px; }
+
+/* Update strip: sits in the title bar, so nothing moves when it appears */
+.update-strip { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 2px 0 12px; border-radius: 9999px; background: var(--glass); border: 1px solid rgba(255,255,255,.14); box-shadow: var(--shine); font-size: 12px; white-space: nowrap; color: var(--text); }
+.update-strip > i { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+header .update-strip button { width: auto; height: 22px; border-radius: 9999px; padding: 0 10px; font-size: 11px; }
+header .update-strip .update-close { width: 22px; padding: 0; color: var(--muted); font-size: 15px; }
