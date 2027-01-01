@@ -38,3 +38,40 @@ mod tests {
         assert!(!g.is_from(Origin::Aap, 3, now));
     }
 }
+
+/// Fires once per connection. Re-arms only after the link has stayed down.
+pub struct ConnectLatch { armed: bool, down: Option<std::time::Instant> }
+
+impl ConnectLatch {
+    pub const HOLD: std::time::Duration = std::time::Duration::from_secs(10);
+    pub const fn new() -> Self { ConnectLatch { armed: true, down: None } }
+    pub fn update(&mut self, linked: bool, manual_off: bool, now: std::time::Instant) -> bool {
+        if linked {
+            self.down = None;
+            return std::mem::take(&mut self.armed);
+        }
+        let since = *self.down.get_or_insert(now);
+        if manual_off || now.duration_since(since) >= Self::HOLD { self.armed = true; }
+        false
+    }
+}
+
+#[cfg(test)]
+mod latch_tests {
+    use super::ConnectLatch;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn once_per_connection() {
+        let (mut l, t) = (ConnectLatch::new(), Instant::now());
+        let at = |s| t + Duration::from_secs(s);
+        assert!(l.update(true, false, at(0)));
+        assert!(!l.update(true, false, at(1)));
+        // A short drop is not a new connection.
+        assert!(!l.update(false, false, at(2)));
+        assert!(!l.update(true, false, at(5)));
+        assert!(!l.update(false, false, at(20)));
+        assert!(!l.update(false, false, at(31)));
+        assert!(l.update(true, false, at(32)));
+    }
+}

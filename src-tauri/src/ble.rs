@@ -1,7 +1,7 @@
 //! Case-lid popup from Apple's BLE proximity advertisement.
 use crate::Transport;
 use winpods_core::catalog::{Model, MODELS, UNKNOWN};
-use std::{sync::{atomic::{AtomicU64, Ordering::SeqCst}, Mutex}, thread, time::Duration};
+use std::{sync::{atomic::{AtomicU64, Ordering::SeqCst}, Mutex}, thread, time::{Duration, Instant}};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use windows::{Devices::Bluetooth::Advertisement::*, Foundation::TypedEventHandler, Storage::Streams::DataReader};
 
@@ -71,7 +71,33 @@ fn decode(d: &[u8], model: u16) -> Option<(u8, Popup)> {
     Some((d[8] & 0x07, Popup { model: UNKNOWN, name: String::new(), left, right, case_level: level(d[7] & 0x0F) }))
 }
 
+/// Shows the "Connected" popup once, at the moment the AirPods connect.
+fn announce(app: AppHandle) {
+    thread::spawn(move || {
+        let mut latch = winpods_core::sync::ConnectLatch::new();
+        let mut pending: Option<Instant> = None;
+        loop {
+            thread::sleep(Duration::from_millis(500));
+            let s = app.state::<Transport>().lock().unwrap().state();
+            if s.mock { continue; }
+            let off = crate::link::manual_disconnect();
+            let linked = !off && (s.connected || crate::audio::airpods_present());
+            if latch.update(linked, off, Instant::now()) { pending = Some(Instant::now()); }
+            if !linked { pending = None; }
+            let Some(since) = pending else { continue };
+            // Give the model and battery a moment to arrive.
+            let ready = s.connected && (s.left.battery.is_some() || s.right.battery.is_some());
+            if !ready && since.elapsed() < Duration::from_secs(5) { continue; }
+            pending = None;
+            if crate::monitor::get_config().popup_enabled {
+                open_popup(&app, Popup { model: s.model, name: s.model.name.into(), left: s.left.battery, right: s.right.battery, case_level: s.case_battery });
+            }
+        }
+    });
+}
+
 pub fn watch(app: AppHandle) {
+    announce(app.clone());
     thread::spawn(move || { let _ = run(app); });
 }
 
@@ -98,13 +124,11 @@ fn run(app: AppHandle) -> windows::core::Result<()> {
                 continue;
             }
             let model = app.state::<Transport>().lock().unwrap().state().model;
-            if let Some((lid, mut popup)) = decode(&bytes, model.ble_id) {
-                if last != Some(lid) && !crate::link::manual_disconnect() && crate::monitor::get_config().popup_enabled {
+            if let Some((lid, popup)) = decode(&bytes, model.ble_id) {
+                // Lid messages only supply battery levels; the popup follows the connection.
+                if last != Some(lid) {
                     last = Some(lid);
-                    popup.name = model.name.into();
-                    popup.model = model;
                     app.state::<Transport>().lock().unwrap().ble_battery(popup.left, popup.right, popup.case_level);
-                    open_popup(&app, popup);
                 }
             }
         }

@@ -300,7 +300,7 @@ function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Aud
   return <><Card>
     <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
     {pick('Connected Popup Style', 'popup_compact', [[1, 'Compact'], [0, 'Large']])}
-    {flag('Lid-Open Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
+    {flag('Connection Popup', 'popup_enabled')}<Row label="Popup Preview"><button onClick={() => call('test_popup')}>Test Popup</button></Row>
     {pick('HUD Position', 'hud_position', [[0, 'Top Center'], [1, 'Top Left'], [2, 'Top Right']])}
     <Row label="Cycle Modes Hotkey"><em>Ctrl + Alt + N</em></Row>
     <Row label="Listening Mode HUD"><button onClick={() => call('test_hud')}>Test Mode HUD</button><button onClick={() => call('preview_hud')}>Preview Mode Cycle</button></Row>
