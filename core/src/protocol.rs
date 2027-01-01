@@ -21,9 +21,9 @@ pub fn parse(p: &[u8], s: &mut DeviceState) {
             for c in p[7..].chunks_exact(5).take(p[6] as usize) {
                 // status 4 = disconnected
                 let level = (c[3] != 4 && c[2] <= 100).then_some(c[2]);
-                let index = match c[0] { 4 => 0, 2 => 1, _ => 2 };
+                let index = match c[0] { 4 | 1 => 0, 2 => 1, _ => 2 };
                 s.charging[index] = c[3] == 1;
-                match c[0] { 4 => s.left.battery = level, 2 => s.right.battery = level, 8 => s.case_battery = level, _ => {} }
+                match c[0] { 4 | 1 => s.left.battery = level, 2 => s.right.battery = level, 8 => s.case_battery = level, _ => {} }
             }
         }
         // primary, secondary: 0 means in ear

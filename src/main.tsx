@@ -8,7 +8,8 @@ import appIcon from '../src-tauri/icons/icon.png';
 import './tokens.css';
 
 type Mode = 'Unknown' | 'Off' | 'Transparency' | 'Adaptive' | 'NoiseCancellation';
-type State = { model: { id: string; name: string; anc: boolean; adaptive: boolean }; connected: boolean; left: { battery: number | null; inEar: boolean }; right: { battery: number | null; inEar: boolean }; charging: boolean[]; inCase: boolean[]; caseBattery: number | null; mode: Mode; conversation: boolean; mock: boolean; status: string; controls: Record<string, number> };
+type Model = { id: string; name: string; form: 'earbuds' | 'in_ear_pro' | 'over_ear' | 'unknown'; anc: boolean; adaptive: boolean; transparency: boolean; caseBattery: boolean; separateBuds: boolean; asset: string };
+type State = { model: Model; connected: boolean; left: { battery: number | null; inEar: boolean }; right: { battery: number | null; inEar: boolean }; charging: boolean[]; inCase: boolean[]; caseBattery: number | null; mode: Mode; conversation: boolean; mock: boolean; status: string; controls: Record<string, number> };
 type Dev = { id: string; name: string; active: boolean };
 type Audio = { volume: number; outputs: Dev[]; inputs: Dev[] };
 type Link = { action: 'disconnect' | 'connect' | 'none'; busy: boolean; error: string | null };
@@ -42,16 +43,43 @@ function useDevice() {
   return { s, audio, setAudio, link };
 }
 
-const art: Record<string, string> = { 'AirPods 1': 'airpods_1', 'AirPods 2': 'airpods_2', 'AirPods 3': 'airpods_3', 'AirPods 4': 'airpods_4', 'AirPods 4 (ANC)': 'airpods_4_anc', 'AirPods Pro': 'airpods_pro_1', 'AirPods Pro 3': 'airpods_pro_3' };
+const outlines: Record<Model['form'], string> = {
+  earbuds: 'M30 22a10 10 0 100 20c4 0 6-2 6-2v24a3 3 0 006 0V32c0-6-5-10-12-10zM66 22a10 10 0 110 20c-4 0-6-2-6-2v24a3 3 0 01-6 0V32c0-6 5-10 12-10z',
+  in_ear_pro: 'M31 20c-8 0-13 5-13 11s5 11 11 11l7-2v23a3 3 0 006 0V31c0-7-5-11-11-11zM18 27c-5 0-5 9 0 9M65 20c8 0 13 5 13 11s-5 11-11 11l-7-2v23a3 3 0 01-6 0V31c0-7 5-11 11-11zM78 27c5 0 5 9 0 9',
+  over_ear: 'M22 48V40a26 26 0 0152 0v8M16 48h12a4 4 0 014 4v20a4 4 0 01-4 4h-6a8 8 0 01-8-8V52a4 4 0 012-4zM80 48H68a4 4 0 00-4 4v20a4 4 0 004 4h6a8 8 0 008-8V52a4 4 0 00-2-4z',
+  unknown: 'M20 48h8l5-12 8 24 8-32 8 28 5-8h14',
+};
+const Placeholder = ({ form, file }: { form: Model['form']; file: string }) => <svg viewBox="0 0 96 96" className={`shape ${file}`} aria-hidden="true"><path d={outlines[form]} /></svg>;
 
-function Product({ part, model, className }: { part: string; model?: string; className: string }) {
-  const src = `/models/${art[model ?? ''] ?? 'airpods_pro_2'}_${part}.png`;
-  return <Picture key={src} src={src} file={className} />;
+/** Never falls back to another model's artwork. */
+function Product({ part, model, className }: { part: string; model?: Model; className: string }) {
+  if (!model?.asset) return <Placeholder form={model?.form ?? 'unknown'} file={className} />;
+  const src = `/models/${model.asset}_${part}.png`;
+  return <Picture key={src} src={src} form={model.form} file={className} />;
 }
 
-function Picture({ src, file }: { src: string; file: string }) {
+function Picture({ src, form, file }: { src: string; form: Model['form']; file: string }) {
   const [missing, setMissing] = useState(false);
-  return missing ? <i className={`shape ${file}`} /> : <img className={`product ${file}`} src={src} alt="" onError={() => setMissing(true)} />;
+  return missing ? <Placeholder form={form} file={file} /> : <img className={`product ${file}`} src={src} alt="" onError={() => setMissing(true)} />;
+}
+
+const single = (m?: Model) => m?.separateBuds === false;
+
+function Hero({ s }: { s?: State }) {
+  if (!s?.connected) return (
+    <div className="hero stack">
+      <div className="visual idle"><svg viewBox="0 0 96 64" aria-hidden="true"><circle cx="48" cy="32" r="30" /><circle cx="48" cy="32" r="21" /><path d="M36 32h5l3-7 5 14 4-10 2 3h5" /></svg><b>No AirPods Connected</b><small>Open your case or connect via Bluetooth</small></div>
+      <div className="levels"><Ring value={null} /><Ring value={null} /></div>
+    </div>
+  );
+  const { model } = s, l = s.left.battery, r = s.right.battery;
+  const split = !single(model) && l != null && r != null && Math.abs(l - r) > 10;
+  return (
+    <div className="hero stack" key={model.id}>
+      <div className="visual"><Product part="buds" className="buds-pair" model={model} />{model.caseBattery && <Product part="case" className="case-closed" model={model} />}</div>
+      <div className="levels">{split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}{model.caseBattery && <Ring value={s.caseBattery} label="Case" />}</div>
+    </div>
+  );
 }
 
 const Glyph = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="glyph"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -145,9 +173,9 @@ function LinkButton({ link }: { link?: Link }) {
 }
 
 function Modes({ s, compact }: { s?: State; compact?: boolean }) {
-  const unknown = !s || s.model.id === 'unknown';
-  const list = [...(localStorage.getItem('showOff') === '1' ? ['Off'] : []), 'Transparency', ...(unknown || s.model.adaptive ? ['Adaptive'] : []), 'NoiseCancellation'];
-  if (s && !unknown && !s.model.anc) return null;
+  const unknown = !s?.connected || s.model.id === 'unknown';
+  const list = [...(localStorage.getItem('showOff') === '1' ? ['Off'] : []), 'Transparency', ...(unknown || s.model.adaptive ? ['Adaptive'] : []), 'NoiseCancellation'].filter(x => unknown || x !== 'Transparency' || s.model.transparency);
+  if (!unknown && !s.model.anc) return null;
   const at = list.indexOf(s?.mode ?? '');
   return (
     <div className={compact ? 'modes compact' : 'modes'}>
@@ -268,7 +296,7 @@ function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Aud
     </Card>;
   }
   if (page === 'Accessibility') return <Card>{toggle('Noise Cancellation with One AirPod', 0x1b)}{slide('Tone Volume', 0x1f)}{choice('Press Speed', 0x17, ['Default', 'Slower', 'Slowest'])}{choice('Hold Duration', 0x18, ['Default', 'Slower', 'Slowest'])}{choice('Swipe Duration', 0x23, ['Default', 'Longer', 'Longest'])}</Card>;
-  if (page === 'Battery') return <><div className="hero"><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></div><Card>{['Left', 'Right', 'Case'].map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
+  if (page === 'Battery') return <><div className="hero">{s?.connected && single(s.model) ? <Ring value={s.left.battery ?? s.right.battery} label="Battery" /> : <><Ring value={s?.left.battery} label="Left" /><Ring value={s?.right.battery} label="Right" /><Ring value={s?.caseBattery} label="Case" /></>}</div><Card>{(s?.connected && single(s.model) ? ['Headphones'] : ['Left', 'Right', 'Case']).map((part, i) => <Row key={part} label={part}><em>{!s?.connected ? '—' : [s.charging?.[i] ? '⚡ Charging' : '', i === 2 || single(s.model) ? '' : (i ? s.right : s.left).inEar ? 'In Ear' : single(s.model) ? '' : s.inCase?.[i] ? 'In Case' : 'Out of Case'].filter(Boolean).join(' · ') || 'Not charging'}</em></Row>)}</Card><Card>{pick('Low Battery Alert', 'low_toast', [[20, '20%'], [10, '10%'], [5, '5%'], [0, 'Off']])}</Card></>;
   return <><Card>
     <Row label="Appearance"><select value={solid ? '1' : '0'} onChange={e => { setSolid(e.target.value === '1'); localStorage.setItem('solid', e.target.value); applyTheme(); }}><option value="0">Glass</option><option value="1">Solid</option></select></Row>
     {pick('Connected Popup Style', 'popup_compact', [[1, 'Compact'], [0, 'Large']])}
@@ -277,7 +305,7 @@ function Page({ page, s, audio, update }: { page: string; s?: State; audio?: Aud
     <Row label="Cycle Modes Hotkey"><em>Ctrl + Alt + N</em></Row>
     <Row label="Listening Mode HUD"><button onClick={() => call('test_hud')}>Test Mode HUD</button><button onClick={() => call('preview_hud')}>Preview Mode Cycle</button></Row>
     <Row label="Driver" note="Opens official instructions; installing needs Administrator."><button onClick={() => call('open_driver_setup')}>Install MagicAAP Driver</button></Row>
-    <Row label="Model"><em>{s && s.model.id !== 'unknown' ? s.model.name : 'Not detected'}</em></Row>
+    <Row label="Model"><em>{s?.connected && s.model.id !== 'unknown' ? s.model.name : 'Not detected'}</em></Row>
     <Row label="Diagnostics" note={s?.status}><button onClick={() => call('open_log')}>Open Log File</button><button onClick={() => call<string>('diagnostics').then(t => navigator.clipboard.writeText(t ?? ''))}>Copy Report</button></Row>
   </Card><Card><UpdateRow update={update} /></Card></>;
 }
@@ -349,9 +377,7 @@ function Main() {
     call('set_mic_guard', { id: id || null });
     if (localStorage.getItem('gestures') === '1') send('headGestures', true);
   }, []);
-  const name = !s || s.model.id === 'unknown' ? 'AirPods' : s.model.name;
-  const l = s?.left.battery, r = s?.right.battery;
-  const split = l != null && r != null && Math.abs(l - r) > 10;
+  const name = s?.connected ? s.model.name : '—';
   const surface = useSquircle(32);
   const update = useUpdate();
   const banner = onboarding === false ? update.banner : undefined;
@@ -362,10 +388,7 @@ function Main() {
       <main key={page}>
         <Boundary back={() => setPage('')}>
           {page ? <Page page={page} s={s} audio={audio} update={update} /> : <>
-            <div className="hero">
-              <Product part="buds" className="buds-pair" model={name} />{split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
-              <hr /><Product part="case" className="case-closed" model={name} /><Ring value={s?.caseBattery} />
-            </div>
+            <Hero s={s} />
             <Card><Row label="Name"><em>{name}</em></Row>{link && link.action !== 'none' && <div className="row"><span className={link.error ? 'grow linkerror' : 'grow'} role="status">{link.error ?? 'Connection'}</span><LinkButton link={link} /></div>}</Card>
             <div className="card block"><h2>Listening Mode</h2><Modes s={s} /></div>
             <div className="card inline"><h2>Volume</h2><Volume audio={audio} setAudio={setAudio} /></div>
@@ -383,7 +406,7 @@ function Flyout() {
   const surface = useSquircle(28);
   return (
     <div ref={surface} className="flyout">
-      <div className="quick"><button className="batteries" onClick={() => call('open_main')}>{[[s?.left.battery ?? s?.right.battery, buds], [s?.caseBattery, box]].map(([v, d], i) => <Ring key={i} value={v as number | null | undefined} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
+      <div className="quick"><button className="batteries" onClick={() => call('open_main')}>{!s?.connected ? <span className="offline">Not Connected<small>—</small></span> : [[s.left.battery ?? s.right.battery, single(s.model) ? navIcons['Audio & Routing'] : buds], ...(s.model.caseBattery ? [[s.caseBattery, box]] : [])].map(([v, d], i) => <Ring key={i} value={v as number | null} icon={d as string} label={v == null ? '—' : `${v}%`} />)}</button>
       <hr /><Modes s={s} compact /></div>
       <div className="actions">
         {link?.error ? <span className="linkerror" role="status">{link.error}</span> : <button className="pillbtn small" onClick={() => call('open_pairing')}>Find AirPods</button>}
@@ -393,7 +416,7 @@ function Flyout() {
   );
 }
 
-type PopupData = { name: string; left: number | null; right: number | null; case_level: number | null };
+type PopupData = { model: Model; name: string; left: number | null; right: number | null; case_level: number | null };
 
 function Popup() {
   const [p, setP] = useState<PopupData>();
@@ -425,16 +448,18 @@ function Popup() {
     const unlisten = listen('popup', show);
     return () => { live = false; clear(); unlisten.then(f => f()); };
   }, []);
-  const [still, setStill] = useState(false);
-  const animated = !still && !!p?.name.startsWith('AirPods Pro 2');
+  const [still, setStill] = useState('');
+  const asset = p?.model.asset;
+  const animated = !!asset && still !== asset;
+  const one = single(p?.model);
   const pct = (v?: number | null) => (v == null ? '—' : `~${v}%`);
   if (compact === undefined) return null;
   if (compact) {
     const l = p?.left, r = p?.right;
-    const split = l != null && r != null && Math.abs(l - r) > 10;
+    const split = !one && l != null && r != null && Math.abs(l - r) > 10;
     return (
       <div ref={capsule} className="pill on toast" role="status">
-        <Product part="buds" className="toast-buds" model={p?.name} />
+        <Product part="buds" className="toast-buds" model={p?.model} />
         <div className="toast-text"><b>Connected</b><small>{p?.name ?? 'AirPods'}</small></div>
         {split ? <><Ring value={l} label="L" /><Ring value={r} label="R" /></> : <Ring value={l ?? r} />}
       </div>
@@ -444,8 +469,8 @@ function Popup() {
     <div ref={surface} className={leaving ? 'popup banner leaving' : 'popup banner'}>
       <button className="round x" onClick={() => { clear(); call('close_popup'); }}>×</button>
       <h1>{p?.name ?? 'AirPods'}</h1>
-      {animated ? <video className="stage" src="/models/airpods_pro_2.mp4" autoPlay muted loop playsInline onError={() => setStill(true)} /> : <div className="stage"><Product part="left" className="bud-left" model={p?.name} /><Product part="case" className="case-open" model={p?.name} /><Product part="right" className="bud-right" model={p?.name} /></div>}
-      <p>L: {pct(p?.left)} • R: {pct(p?.right)} • Case: {pct(p?.case_level)}</p>
+      {animated ? <video className="stage" key={asset} src={`/models/${asset}.mp4`} autoPlay muted loop playsInline onError={() => setStill(asset!)} /> : <div className="stage">{one || !asset ? <Product part="buds" className="buds-pair" model={p?.model} /> : <><Product part="left" className="bud-left" model={p?.model} /><Product part="case" className="case-open" model={p?.model} /><Product part="right" className="bud-right" model={p?.model} /></>}</div>}
+      <p>{one ? `Battery: ${pct(p?.left ?? p?.right)}` : `L: ${pct(p?.left)} • R: ${pct(p?.right)} • Case: ${pct(p?.case_level)}`}</p>
       <div className="connected">Connected</div>
     </div>
   );

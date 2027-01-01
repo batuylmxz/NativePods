@@ -3,7 +3,7 @@ use crate::{h2::{self, H2}, media::EarMedia};
 use std::sync::{atomic::Ordering, mpsc, OnceLock};
 use std::time::Instant;
 use winpods_core::sync::{Guard, Origin};
-use winpods_core::{catalog::MODELS, catalog::Model, diag, protocol::*, Bud, Mode, AapTransport, Command, DeviceState};
+use winpods_core::{catalog::MODELS, catalog::Model, catalog::UNKNOWN, diag, protocol::*, Bud, Mode, AapTransport, Command, DeviceState};
 use std::{ptr::{null, null_mut}, sync::{Arc, Mutex}, thread, time::Duration};
 use windows_sys::{core::GUID, Win32::{Devices::DeviceAndDriverInstallation::*, Foundation::*, Storage::FileSystem::*, System::{Threading::CreateEventW, IO::*}}};
 
@@ -97,7 +97,6 @@ pub fn rehandshake() {
     }
 }
 
-const UNKNOWN: Model = Model { id: "unknown", name: "Unknown AirPods", ble_id: 0, anc: false, adaptive: false, conversation: false };
 
 pub struct Device { state: Arc<Mutex<DeviceState>> }
 
@@ -191,7 +190,8 @@ fn run(state: Arc<Mutex<DeviceState>>, shared: Arc<Mutex<Option<HANDLE>>>) {
                             if crate::link::manual_disconnect() { continue; }
                             if !confirmed {
                                 confirmed = true;
-                                if let Some(model) = model_from_path(&name(&path)) { s.model = model; }
+                                // An unrecognised id must not inherit the previous model.
+                                s.model = model_from_path(&name(&path)).unwrap_or(UNKNOWN);
                             }
                             let before = s.left.in_ear as usize + s.right.in_ear as usize;
                             s.connected = true;

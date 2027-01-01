@@ -174,3 +174,18 @@ header { padding-right: 14px; }
 .update-strip > i { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
 header .update-strip button { width: auto; height: 22px; border-radius: 9999px; padding: 0 10px; font-size: 11px; }
 header .update-strip .update-close { width: 22px; padding: 0; color: var(--muted); font-size: 15px; }
+
+/* Model art, placeholders and idle state */
+.hero.stack { flex-direction: column; height: 196px; gap: 14px; }
+.visual { height: 116px; display: flex; align-items: center; justify-content: center; gap: 20px; animation: appear .35s var(--ease) both; }
+.visual.idle { flex-direction: column; gap: 4px; text-align: center; }
+.visual.idle svg { width: 96px; height: 64px; fill: none; stroke: #ffffff2e; stroke-width: 1; animation: breathe 5s ease-in-out infinite; }
+.visual.idle b { color: #f5f5f7e0; font-weight: 600; } .visual.idle small, .offline small { color: #a3a3a3; display: block; }
+.levels { display: flex; gap: 22px; height: 54px; }
+.shape { background: none; border: 0; fill: none; stroke: #c9c9ce; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: sway 6s ease-in-out infinite; }
+.stage .shape.bud-left, .stage .shape.bud-right { width: 56px; }
+.offline { height: 56px; display: grid; place-content: center; color: #f5f5f7; font-size: 11px; }
+@keyframes appear { from { opacity: 0; transform: scale(.96); } }
+@keyframes breathe { 50% { opacity: .55; } }
+@keyframes sway { 0%, 100% { transform: perspective(300px) rotateY(-24deg); } 50% { transform: perspective(300px) rotateY(24deg); } }
+@media (prefers-reduced-motion: reduce) { .visual, .visual.idle svg, .shape { animation: none; } }

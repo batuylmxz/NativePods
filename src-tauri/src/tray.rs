@@ -108,8 +108,12 @@ fn summary(s: &DeviceState) -> (String, String) {
         format!("{name}: {}{}", v.map_or("—".into(), |v| format!("{v}%")), if charging { " ⚡" } else { "" })
     };
     let battery = [part("L", s.left.battery, s.charging[0]), part("R", s.right.battery, s.charging[1]), part("Case", s.case_battery, s.charging[2])].join(" • ");
+    let single = s.connected && !s.model.separate_buds;
+    let battery = if single { part("Battery", s.left.battery.or(s.right.battery), s.charging[0]) } else { battery };
     let place = |ear: bool, case: bool| if ear { "In Ear" } else if case { "In Case" } else { "Out" };
-    let status = if s.connected {
+    let status = if single {
+        "Connected".into()
+    } else if s.connected {
         format!("Connected · L {} · R {}", place(s.left.in_ear, s.in_case[0]), place(s.right.in_ear, s.in_case[1]))
     } else {
         "Not connected".into()
@@ -153,7 +157,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let auto = app.autolaunch();
                 let _ = if auto.is_enabled().unwrap_or(false) { auto.disable() } else { auto.enable() };
             }
-            "testpopup" => crate::ble::open_popup(app, crate::ble::Popup { name: "AirPods Pro 2".into(), left: Some(80), right: Some(70), case_level: Some(50) }),
+            "testpopup" => crate::ble::open_popup(app, crate::ble::Popup { model: winpods_core::catalog::UNKNOWN, name: "AirPods".into(), left: Some(80), right: Some(70), case_level: Some(50) }),
             id => {
                 if let Some((_, _, mode)) = MODES.iter().find(|m| m.0 == id) {
                     let _ = app.state::<Transport>().lock().unwrap().apply(Command::SetMode(*mode));

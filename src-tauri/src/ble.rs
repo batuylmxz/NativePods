@@ -1,12 +1,12 @@
 //! Case-lid popup from Apple's BLE proximity advertisement.
 use crate::Transport;
-use winpods_core::catalog::MODELS;
+use winpods_core::catalog::{Model, MODELS, UNKNOWN};
 use std::{sync::{atomic::{AtomicU64, Ordering::SeqCst}, Mutex}, thread, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use windows::{Devices::Bluetooth::Advertisement::*, Foundation::TypedEventHandler, Storage::Streams::DataReader};
 
 #[derive(Clone, serde::Serialize)]
-pub struct Popup { pub name: String, pub left: Option<u8>, pub right: Option<u8>, pub case_level: Option<u8> }
+pub struct Popup { pub model: Model, pub name: String, pub left: Option<u8>, pub right: Option<u8>, pub case_level: Option<u8> }
 
 static POPUP: Mutex<Option<Popup>> = Mutex::new(None);
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -68,7 +68,7 @@ fn decode(d: &[u8], model: u16) -> Option<(u8, Popup)> {
     let level = |n: u8| (n <= 10).then_some(n * 10);
     let (current, other) = (level(d[6] & 0x0F), level(d[6] >> 4));
     let (left, right) = if d[5] & 0x20 != 0 { (current, other) } else { (other, current) };
-    Some((d[8] & 0x07, Popup { name: String::new(), left, right, case_level: level(d[7] & 0x0F) }))
+    Some((d[8] & 0x07, Popup { model: UNKNOWN, name: String::new(), left, right, case_level: level(d[7] & 0x0F) }))
 }
 
 pub fn watch(app: AppHandle) {
@@ -102,6 +102,7 @@ fn run(app: AppHandle) -> windows::core::Result<()> {
                 if last != Some(lid) && !crate::link::manual_disconnect() && crate::monitor::get_config().popup_enabled {
                     last = Some(lid);
                     popup.name = model.name.into();
+                    popup.model = model;
                     app.state::<Transport>().lock().unwrap().ble_battery(popup.left, popup.right, popup.case_level);
                     open_popup(&app, popup);
                 }
@@ -120,5 +121,5 @@ fn run(app: AppHandle) -> windows::core::Result<()> {
 
 #[tauri::command]
 pub fn test_popup(app: AppHandle) {
-    open_popup(&app, Popup { name: "AirPods Pro 2".into(), left: Some(80), right: Some(80), case_level: Some(60) });
+    open_popup(&app, Popup { model: UNKNOWN, name: "AirPods".into(), left: Some(80), right: Some(80), case_level: Some(60) });
 }
