@@ -156,9 +156,8 @@ Glanceable overlays built for Windows 11—switch modes or reconnect without los
 ## 📦 Download & Install
 
 1. Go to the **[Releases](https://github.com/batuylmxz/NativePods/releases)** page.
-2. Under the latest release, download one of the following:
+2. Under the latest release, download the following:
    * **Installer (`NativePods_<version>_x64-setup.exe`)** — Per-user NSIS setup installer. No admin prompt required; includes Start Menu & Desktop shortcuts and clean upgrade/uninstall support.
-   * **Portable (`nativepods.exe`)** — Standalone executable (no installation needed).
 3. Run the installer and launch **NativePods**.
 
 > **Windows SmartScreen Note:** Because builds are unsigned, Windows may display *"Windows protected your PC"* on first launch. Click **More info → Run anyway** to continue.
