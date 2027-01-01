@@ -80,13 +80,13 @@ jobs:
       - run: npm run tauri build
       - uses: actions/upload-artifact@v4
         with:
-          name: WinPods-installer
+          name: NativePods-installer
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: WinPods-portable
-          path: src-tauri/target/release/winpods.exe
+          name: NativePods-portable
+          path: src-tauri/target/release/nativepods.exe
           if-no-files-found: error
       - if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
