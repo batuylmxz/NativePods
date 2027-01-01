@@ -6,8 +6,7 @@
 
 <p><strong>Your AirPods, right at home on Windows.</strong></p>
 
-<img width="1200" height="675" alt="IMG_5023" src="https://github.com/user-attachments/assets/951f3cc0-2bf0-4df7-a3c9-7cb7e099593f" />
-<img width="1280" alt="NativePods — The seamless, native AirPods experience on Windows 11" src="YOUR_HERO_GIF_URL" />
+<img width="1280" alt="NativePods — The seamless, native AirPods experience on Windows 11" src="https://github.com/user-attachments/assets/951f3cc0-2bf0-4df7-a3c9-7cb7e099593f" />
 
 <p>
   <img src="https://img.shields.io/badge/Platform-Windows%2011-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 11" />
@@ -57,8 +56,7 @@ Primary testing is done on **AirPods Pro 2**, backed by a data-driven capability
 ## 👀 Everything at a Glance
 
 <div align="center">
-  <img width="1120" height="630" alt="IMG_5022" src="https://github.com/user-attachments/assets/66ffec9a-9264-4f2c-a718-3f3bcc62e46d" />
-  <img width="100%" alt="Everything your AirPods need on Windows — Noise control, Battery rings, Ear detection, Lid-open popups, Glass or Solid" src="YOUR_BENTO_GIF_URL" />
+  <img width="100%" alt="Everything your AirPods need on Windows — Noise control, Battery rings, Ear detection, Lid-open popups, Glass or Solid" src="https://github.com/user-attachments/assets/66ffec9a-9264-4f2c-a718-3f3bcc62e46d" />
   <br />
   <sub>One-click noise control • Live battery rings • Ear detection • Compact &amp; large lid-open popups • <b>Solid</b> &amp; <b>Glass</b> appearances</sub>
 </div>
@@ -142,8 +140,7 @@ Glanceable overlays built for Windows 11—switch modes or reconnect without los
 
 <div align="center">
   
-  <img width="1120" height="490" alt="IMG_5024" src="https://github.com/user-attachments/assets/a7182b72-5d94-45f9-b5dc-0abfd474ad45" />
-  <img width="100%" alt="NativePods guided 3-step setup — Welcome, Connect your AirPods, Ready to go" src="YOUR_SETUP_GIF_URL" />
+  <img width="100%" alt="NativePods guided 3-step setup — Welcome, Connect your AirPods, Ready to go" src="https://github.com/user-attachments/assets/a7182b72-5d94-45f9-b5dc-0abfd474ad45" />
 </div>
 
 <br />
